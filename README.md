@@ -48,6 +48,23 @@ pnpm tauri build
 
 `app/src-tauri/target/release/bundle/` にインストーラー（Windows なら `.msi` / `.exe`）ができます。
 
+### リリースを出す（自動）
+
+`v` から始まるタグを push すると、GitHub Actions（`.github/workflows/release.yml`）が
+Windows / macOS（Apple Silicon・Intel）/ Linux のインストーラーをビルドし、GitHub Release に自動で添付します。
+アプリのバージョンはタグから自動で設定されます（`v1.2.3` → `1.2.3`）。
+
+```powershell
+git tag v1.2.3
+```
+
+```powershell
+git push origin v1.2.3
+```
+
+- Windows の `.msi` の都合で、バージョンは `1.2.3` のような数字だけの形にしてください（`-beta` などを付けると Windows のビルドが失敗します）
+- 既存のタグで作り直したいときは、GitHub の Actions タブから「Release」を手動実行し、タグ名を入力します
+
 ---
 
 ## 2. 画面の見かた
