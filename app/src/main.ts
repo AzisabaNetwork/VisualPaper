@@ -6,6 +6,7 @@ import { ApiRegistry, ApiVersion } from './api/registry';
 import { registerApiBlocks } from './blocks/apiBlocks';
 import { registerPaperBlocks } from './blocks/paperBlocks';
 import { registerStructureBlocks } from './blocks/structure';
+import { syncSlotHints } from './blocks/slotHint';
 import { toolbox } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
 import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings } from './generator/project';
@@ -144,6 +145,11 @@ async function main() {
       setStatus('保存されたブロックの一部を読み込めませんでした');
     }
   }
+
+  syncSlotHints(workspace);
+  workspace.addChangeListener((e) => {
+    if (!e.isUiEvent) syncSlotHints(workspace);
+  });
 
   let timer: number | undefined;
   workspace.addChangeListener((e) => {

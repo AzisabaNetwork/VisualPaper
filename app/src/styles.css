@@ -272,3 +272,10 @@ button:disabled {
   padding: 2px 8px;
   border-radius: 999px;
 }
+
+/* 空いている入れ口の案内（クリックで候補が出る） */
+.vp-slot-hint .blocklyText,
+.vp-slot-hint .blocklyFieldText {
+  fill: #64748b !important;
+  font-style: italic;
+}
