@@ -1,27 +1,113 @@
-# v から始まるタグ（例: v1.2.3）を push すると、
-# Windows / macOS / Linux のインストーラーをビルドして GitHub Release に自動で添付する。
+# main に push されると（app/ 以下が変わったとき）、自動でタグを決めて
+# Windows / macOS / Linux のインストーラーをビルドし、GitHub Release に添付する。
+#
+# タグの決め方:
+#   - これまでのタグがなければ app/src-tauri/tauri.conf.json の version（例: 0.1.0 → v0.1.0）
+#   - あれば最新のタグのパッチ番号を 1 つ上げる（v0.1.0 → v0.1.1）
+#   - 手で v1.0.0 などのタグを push すると、そのバージョンでリリースし、以降はそこから上がっていく
 name: Release
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - "app/**"
     tags:
       - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "リリースするタグ（例: v1.2.3）。既存のタグを指定する"
-        required: true
+        description: "リリースするタグ（例: v1.2.3）。空なら自動で決める"
+        required: false
 
 permissions:
   contents: write
 
+# 同時に走るとタグがかぶるので、1 つずつ順番に実行する
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: タグとリリースを準備
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: タグを決める
+        id: version
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${INPUT_TAG}" ]; then
+            TAG="${INPUT_TAG}"
+          else
+            LATEST=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            if [ -z "$LATEST" ]; then
+              TAG="v$(jq -r .version app/src-tauri/tauri.conf.json)"
+            else
+              IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+              TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+            fi
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::タグは v1.2.3 の形にしてください（Windows の .msi が数字以外を受け付けないため）: $TAG"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "リリースするタグ: $TAG"
+
+      - name: 下書きリリースを作る
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # 再実行時は既存のリリースを使う
+          find_release() {
+            local ids
+            ids=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
+                    --jq ".[] | select(.tag_name == \"${TAG}\") | .id")
+            echo "${ids%%$'\n'*}"
+          }
+          ID=$(find_release)
+          if [ -n "$ID" ] && [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            # 前回失敗して残った下書きなら、今回のコミットに付け直す
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${ID}" -f target_commitish="$GITHUB_SHA" > /dev/null
+          fi
+          if [ -z "$ID" ]; then
+            cat > notes.md <<'EOF'
+          ## ダウンロード
+
+          | OS | ファイル |
+          | --- | --- |
+          | Windows | `.msi` または `-setup.exe` |
+          | macOS (Apple Silicon) | `aarch64.dmg` |
+          | macOS (Intel) | `x64.dmg` |
+          | Linux | `.AppImage` / `.deb` / `.rpm` |
+          EOF
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" \
+              --title "VisualPaper $TAG" --notes-file notes.md
+            ID=$(find_release)
+          fi
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build (${{ matrix.name }})
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -42,21 +128,13 @@ jobs:
             args: ""
     runs-on: ${{ matrix.os }}
 
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
-
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
 
-      - name: タグからバージョンを決める
+      - name: アプリのバージョンをタグに合わせる
         shell: bash
         run: |
-          VERSION="${TAG#v}"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          # タグのバージョンでアプリのバージョンを上書きする（tauri.conf.json の手動更新を不要にする）
-          printf '{"version":"%s"}\n' "$VERSION" > app/src-tauri/release-version.json
+          printf '{"version":"%s"}\n' "${{ needs.prepare.outputs.version }}" > app/src-tauri/release-version.json
 
       - name: Linux の依存パッケージ
         if: runner.os == 'Linux'
@@ -92,17 +170,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: app
-          tagName: ${{ env.TAG }}
-          releaseName: VisualPaper ${{ env.TAG }}
-          releaseBody: |
-            ## ダウンロード
-
-            | OS | ファイル |
-            | --- | --- |
-            | Windows | `.msi` または `-setup.exe` |
-            | macOS (Apple Silicon) | `aarch64.dmg` |
-            | macOS (Intel) | `x64.dmg` |
-            | Linux | `.AppImage` / `.deb` / `.rpm` |
-          releaseDraft: false
-          prerelease: ${{ contains(env.TAG, '-') }}
+          releaseId: ${{ needs.prepare.outputs.release_id }}
           args: ${{ matrix.args }} --config src-tauri/release-version.json
+
+  publish:
+    name: リリースを公開
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下書きを公開（ここでタグが付く）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${{ needs.prepare.outputs.release_id }}" \
+            -F draft=false -f make_latest=true

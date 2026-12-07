@@ -50,20 +50,24 @@ pnpm tauri build
 
 ### リリースを出す（自動）
 
-`v` から始まるタグを push すると、GitHub Actions（`.github/workflows/release.yml`）が
-Windows / macOS（Apple Silicon・Intel）/ Linux のインストーラーをビルドし、GitHub Release に自動で添付します。
-アプリのバージョンはタグから自動で設定されます（`v1.2.3` → `1.2.3`）。
+`app/` 以下を変更して `main` に push すると、GitHub Actions（`.github/workflows/release.yml`）が
+タグを自動で付けて、Windows / macOS（Apple Silicon・Intel）/ Linux のインストーラーを GitHub Release に公開します。
+
+- タグは前回のリリースからパッチ番号を 1 つ上げたもの（`v0.1.0` → `v0.1.1` → …）。最初の 1 回は `tauri.conf.json` の `version` を使います
+- アプリのバージョンはタグに合わせて自動で設定されるので、`tauri.conf.json` を書き換える必要はありません
+- 全 OS のビルドが成功したときだけ公開されます。失敗したら下書きのまま残り、次の push で同じ番号のまま作り直します
+- メジャー・マイナー番号を上げたいときは、そのタグを手で push します（以降はそこから自動で上がります）
 
 ```powershell
-git tag v1.2.3
+git tag v1.0.0
 ```
 
 ```powershell
-git push origin v1.2.3
+git push origin v1.0.0
 ```
 
-- Windows の `.msi` の都合で、バージョンは `1.2.3` のような数字だけの形にしてください（`-beta` などを付けると Windows のビルドが失敗します）
-- 既存のタグで作り直したいときは、GitHub の Actions タブから「Release」を手動実行し、タグ名を入力します
+- Windows の `.msi` の都合で、タグは `v1.2.3` のような数字だけの形にしてください
+- GitHub の Actions タブから「Release」を手動実行することもできます（タグ名は空なら自動）
 
 ---
 
