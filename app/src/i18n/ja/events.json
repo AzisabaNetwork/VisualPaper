@@ -1,0 +1,1798 @@
+{
+ "com.destroystokyo.paper.event.block.AnvilDamagedEvent": {
+  "name": "金床が傷んだとき",
+  "desc": "金床を使って傷みが進む（欠けた金床・壊れかけの金床になる）ときに起きる。キャンセルすると傷まない。getDamageState() で新しい傷み具合、isBreaking() で壊れるかが分かる。"
+ },
+ "com.destroystokyo.paper.event.block.BeaconEffectEvent": {
+  "name": "ビーコンの効果がかかるとき",
+  "desc": "ビーコンの効果がプレイヤーに付与されるたびに起きる。getPlayer() で対象、getEffect()/setEffect() で効果を確認・変更できる。キャンセルするとそのプレイヤーには効果がかからない。"
+ },
+ "com.destroystokyo.paper.event.block.BlockDestroyEvent": {
+  "name": "ブロックが壊されるとき（全般）",
+  "desc": "水が流れて松明が外れる、支えを失って壊れるなど、サーバーがブロックを「壊す」ときに理由を問わず起きる。setWillDrop() でアイテムを落とすか決められる。"
+ },
+ "com.destroystokyo.paper.event.block.TNTPrimeEvent": {
+  "name": "TNT に着火したとき（旧）",
+  "desc": "非推奨。org.bukkit.event.block.TNTPrimeEvent を使う。TNT ブロックが点火済み TNT になる直前に起きる。"
+ },
+ "com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent": {
+  "name": "コマンド一覧をプレイヤーに送るとき（Brigadier）",
+  "desc": "プレイヤーのクライアントに使えるコマンドの木構造を送る前に起きる（非同期）。上級者向け。"
+ },
+ "com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent": {
+  "name": "コマンドの補完候補を送るとき",
+  "desc": "入力中のコマンドの補完候補をクライアントに送る直前に起きる。getSuggestions()/setSuggestions() で候補を変えられる。"
+ },
+ "com.destroystokyo.paper.event.brigadier.CommandRegisteredEvent": {
+  "name": "コマンドが Brigadier に登録されるとき（旧）",
+  "desc": "非推奨。Bukkit のコマンドが Brigadier に同期されるときに起きる。"
+ },
+ "com.destroystokyo.paper.event.entity.CreeperIgniteEvent": {
+  "name": "クリーパーに点火されたとき",
+  "desc": "火打石などでクリーパーが着火したときに起きる。キャンセルすると爆発の準備に入らない。"
+ },
+ "com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent": {
+  "name": "ドラゴンの火の玉が当たったとき",
+  "desc": "エンダードラゴンの火の玉がブロックやエンティティに当たり、ドラゴンの息（残留効果の雲）が出るときに起きる。"
+ },
+ "com.destroystokyo.paper.event.entity.EnderDragonFlameEvent": {
+  "name": "ドラゴンが炎を吐いたとき",
+  "desc": "エンダードラゴンが炎を吐いて、ダメージを与える雲を出すときに起きる。"
+ },
+ "com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent": {
+  "name": "ドラゴンが火の玉を撃ったとき",
+  "desc": "エンダードラゴンが火の玉を発射するときに起きる。キャンセルすると撃たない。"
+ },
+ "com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent": {
+  "name": "エンダーマンがプレイヤーを襲うか決めるとき",
+  "desc": "プレイヤーに見つめられたエンダーマンが攻撃するかを判定するときに起きる。キャンセルすると襲わない。"
+ },
+ "com.destroystokyo.paper.event.entity.EndermanEscapeEvent": {
+  "name": "エンダーマンが逃げる（テレポートする）とき",
+  "desc": "エンダーマンが水・日光・攻撃などからテレポートで逃げようとするときに起きる。getReason() で理由が分かる。キャンセルすると逃げない。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityAddToWorldEvent": {
+  "name": "エンティティがワールドに追加されたとき",
+  "desc": "スポーンやチャンクの読み込みなど、理由を問わずエンティティがワールドに加わるたびに起きる。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityJumpEvent": {
+  "name": "エンティティがジャンプしたとき",
+  "desc": "プレイヤー以外の生き物がジャンプするときに起きる。キャンセルするとジャンプしない。プレイヤーは PlayerJumpEvent。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent": {
+  "name": "エンティティの攻撃でノックバックされたとき（旧）",
+  "desc": "非推奨。io.papermc.paper.event.entity.EntityKnockbackEvent 系を使う。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityPathfindEvent": {
+  "name": "エンティティが移動先を決めたとき",
+  "desc": "モブがある場所へ向かって歩き始めるときに起きる。getLoc() で目的地が分かる。キャンセルすると向かわない。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent": {
+  "name": "エンティティがワールドから取り除かれたとき",
+  "desc": "死亡やチャンクの読み込み解除など、理由を問わずエンティティがワールドから消えるたびに起きる。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent": {
+  "name": "エンティティがエンドゲートウェイでテレポートするとき",
+  "desc": "getGateway() でゲートウェイ、getTo() で行き先が分かる。キャンセルするとテレポートしない。"
+ },
+ "com.destroystokyo.paper.event.entity.EntityZapEvent": {
+  "name": "エンティティに雷が落ちて変身するとき",
+  "desc": "村人がウィッチになるなど、雷で別のエンティティに変わるときに起きる。キャンセルすると変身しない。"
+ },
+ "com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent": {
+  "name": "経験値オーブがまとまるとき",
+  "desc": "近くの 2 つの経験値オーブが 1 つにまとまる直前に起きる。キャンセルするとまとまらない。"
+ },
+ "com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent": {
+  "name": "寝ていないプレイヤーのせいでファントムが出るとき",
+  "desc": "getSpawningEntity() で原因のプレイヤーが分かる。キャンセルすると出ない。"
+ },
+ "com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent": {
+  "name": "プレイヤーの周りでモブの自然スポーンを計算するとき",
+  "desc": "モブを自然スポーンさせる範囲を計算するときに起きる。キャンセルするとそのプレイヤーの周りでは自然スポーンしない。"
+ },
+ "com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent": {
+  "name": "モブがスポーンする前",
+  "desc": "モブを実際に作る前に起きる（一部の場合のみ）。キャンセルすると負荷をかけずにスポーンを止められる。setShouldAbortSpawn() で以降の試行も止められる。"
+ },
+ "com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent": {
+  "name": "スポナーがエンティティを出す直前",
+  "desc": "まだエンティティが作られる前に起きる。getSpawnerLocation() でスポナーの場所、getType() で種類が分かる。キャンセルすると出ない。"
+ },
+ "com.destroystokyo.paper.event.entity.ProjectileCollideEvent": {
+  "name": "飛び道具がエンティティにぶつかるとき（旧）",
+  "desc": "非推奨。ProjectileHitEvent を使う。"
+ },
+ "com.destroystokyo.paper.event.entity.SkeletonHorseTrapEvent": {
+  "name": "スケルトンホースの罠が発動したとき",
+  "desc": "プレイヤーがスケルトンホースの罠に近づいて雷が落ちるときに起きる。キャンセルすると発動しない。"
+ },
+ "com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent": {
+  "name": "スライムが向きを変えるとき",
+  "desc": "setNewYaw() で向きを変えられる。キャンセルすると向きを変えない。"
+ },
+ "com.destroystokyo.paper.event.entity.SlimePathfindEvent": {
+  "name": "スライムが移動を始めるとき",
+  "desc": "スライムの移動に関するイベントの土台。キャンセルすると移動しない。"
+ },
+ "com.destroystokyo.paper.event.entity.SlimeSwimEvent": {
+  "name": "スライムが水・溶岩の中で泳ぎ始めるとき",
+  "desc": "キャンセルすると泳がない。"
+ },
+ "com.destroystokyo.paper.event.entity.SlimeTargetLivingEntityEvent": {
+  "name": "スライムが生き物に狙いを定めて向きを変えるとき",
+  "desc": "getTarget() で狙う相手が分かる。キャンセルすると向かない。"
+ },
+ "com.destroystokyo.paper.event.entity.SlimeWanderEvent": {
+  "name": "スライムがうろうろし始めるとき",
+  "desc": "キャンセルするとうろつかない。"
+ },
+ "com.destroystokyo.paper.event.entity.ThrownEggHatchEvent": {
+  "name": "投げた卵からヒヨコが生まれるか決まるとき",
+  "desc": "投げた卵が割れてヒヨコが生まれるか判定するときに起きる。setHatching()・setNumHatches() で生まれるかと数を変えられる。"
+ },
+ "com.destroystokyo.paper.event.entity.TurtleGoHomeEvent": {
+  "name": "カメが巣に帰ろうとするとき",
+  "desc": "カメが自分の生まれた浜へ帰り始めるときに起きる。キャンセルすると帰らない。"
+ },
+ "com.destroystokyo.paper.event.entity.TurtleLayEggEvent": {
+  "name": "カメが卵を産むとき",
+  "desc": "カメが卵を産む直前に起きる。setEggCount() で数を変えられる。キャンセルすると産まない。"
+ },
+ "com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent": {
+  "name": "カメが卵を産むために砂を掘り始めたとき",
+  "desc": "キャンセルすると掘らない。"
+ },
+ "com.destroystokyo.paper.event.entity.WitchConsumePotionEvent": {
+  "name": "ウィッチがポーションを飲むとき",
+  "desc": "ウィッチが自分を強化するポーションを飲むときに起きる。setPotion() で飲むものを変えられる。"
+ },
+ "com.destroystokyo.paper.event.entity.WitchReadyPotionEvent": {
+  "name": "ウィッチがポーションを手に持つとき",
+  "desc": "ウィッチが飲むためのポーションを持つときに起きる。setPotion() で変えられる。"
+ },
+ "com.destroystokyo.paper.event.entity.WitchThrowPotionEvent": {
+  "name": "ウィッチがポーションを投げるとき",
+  "desc": "ウィッチが標的にポーションを投げるときに起きる。setPotion() で投げるものを変えられる。キャンセルすると投げない。"
+ },
+ "com.destroystokyo.paper.event.inventory.PrepareGrindstoneEvent": {
+  "name": "砥石にアイテムを置いたとき（旧）",
+  "desc": "非推奨。org.bukkit.event.inventory.PrepareGrindstoneEvent を使う。"
+ },
+ "com.destroystokyo.paper.event.inventory.PrepareResultEvent": {
+  "name": "結果の枠がある画面にアイテムを置いたとき",
+  "desc": "金床・砥石・鍛冶台などで結果が計算されるときの共通の土台。getResult()/setResult() で結果を変えられる。"
+ },
+ "com.destroystokyo.paper.event.player.IllegalPacketEvent": {
+  "name": "不正なパケットを受け取ったとき（旧）",
+  "desc": "非推奨で、今後削除される。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent": {
+  "name": "進捗の条件を 1 つ達成したとき",
+  "desc": "進捗の条件（criterion）のどれか 1 つをプレイヤーが満たしたときに起きる。getCriterion() で条件名が分かる。キャンセルすると達成扱いにならない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerArmorChangeEvent": {
+  "name": "プレイヤーの防具が変わったとき",
+  "desc": "プレイヤーが防具を着る・脱ぐなどして防具枠が変わったときに起きる。getSlotType() で部位、getOldItem()/getNewItem() で前後のアイテムが分かる。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent": {
+  "name": "攻撃のクールダウンがリセットされるとき（旧）",
+  "desc": "非推奨。プレイヤーの攻撃で攻撃力のクールダウンがリセットされるときに起きる。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent": {
+  "name": "プレイヤーがクライアント設定を変えたとき",
+  "desc": "言語・描画距離・チャット表示・スキンの表示部位などを変えたときに起きる。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent": {
+  "name": "接続が切れたとき（低レベル）",
+  "desc": "ログインの途中も含め、プレイヤーの接続が閉じたときに起きる（非同期の場合あり）。普段は PlayerQuitEvent を使う。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerElytraBoostEvent": {
+  "name": "エリトラ飛行中にロケット花火で加速したとき",
+  "desc": "getFirework() で使った花火が分かる。setShouldConsume() で花火を消費するか決められる。キャンセルすると加速しない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerHandshakeEvent": {
+  "name": "接続の最初のハンドシェイク",
+  "desc": "ログインより前の最初のやりとりで起きる。BungeeCord などのプロキシ連携用。上級者向け。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerJumpEvent": {
+  "name": "プレイヤーがジャンプしたとき",
+  "desc": "getFrom()/getTo() で位置が分かる。キャンセルするとジャンプしない（クライアント側の動きとずれることがある）。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent": {
+  "name": "プレイヤーが飛び道具を投げた・撃ったとき",
+  "desc": "雪玉・エンダーパール・卵・トライデントなどを投げたときに起きる。getProjectile() で飛び道具、getItemStack() で使ったアイテムが分かる。setShouldConsume() で消費するか決められる。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent": {
+  "name": "プレイヤーが経験値オーブを拾うとき",
+  "desc": "getExperienceOrb() でオーブが分かる。キャンセルすると拾わない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerPostRespawnEvent": {
+  "name": "プレイヤーがリスポーンした後",
+  "desc": "リスポーンが完了した後に起きる。リスポーン地点にいる状態でテレポートなどをしたいときに使う。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerReadyArrowEvent": {
+  "name": "弓で使う矢を選ぶとき",
+  "desc": "弓を引くとき、どの矢を使うか決める前に起きる。getArrow() で矢のアイテムが分かる。キャンセルするとその矢は使わない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent": {
+  "name": "レシピ本のレシピをクリックしたとき",
+  "desc": "getRecipe() でレシピのキー、isMakeAll() で全部作るかが分かる。キャンセルすると材料が置かれない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerSetSpawnEvent": {
+  "name": "プレイヤーのリスポーン地点が設定されたとき",
+  "desc": "ベッドやリスポーンアンカー、コマンドなどでリスポーン地点が変わるときに起きる。getCause() で原因、setLocation() で場所を変えられる。キャンセルすると設定されない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent": {
+  "name": "スペクテイターでエンティティの視点に入ったとき",
+  "desc": "getNewSpectatorTarget() で対象が分かる。キャンセルすると視点に入らない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent": {
+  "name": "スペクテイターでエンティティの視点から出たとき",
+  "desc": "キャンセルすると視点から出ない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent": {
+  "name": "プレイヤーがエンドゲートウェイでテレポートするとき",
+  "desc": "getGateway() でゲートウェイ、setTo() で行き先を変えられる。キャンセルするとテレポートしない。"
+ },
+ "com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent": {
+  "name": "存在しないエンティティをクリックしたとき",
+  "desc": "サーバーにないエンティティ（パケットで作った偽のエンティティなど）をプレイヤーがクリックしたときに起きる。getEntityId() で ID が分かる。"
+ },
+ "com.destroystokyo.paper.event.profile.FillProfileEvent": {
+  "name": "プロフィール（スキンなど）の取得が終わったとき",
+  "desc": "プレイヤープロフィールにテクスチャなどの追加情報が埋まった後に起きる。上級者向け。"
+ },
+ "com.destroystokyo.paper.event.profile.LookupProfileEvent": {
+  "name": "Mojang からプロフィールを取得した後",
+  "desc": "名前から Mojang API でプロフィールを調べた後に起きる。上級者向け。"
+ },
+ "com.destroystokyo.paper.event.profile.PreFillProfileEvent": {
+  "name": "プロフィールの情報を埋める前",
+  "desc": "スキンなどの情報を取得する前に起きる。独自のキャッシュから先に埋めておくと Mojang への問い合わせを省ける。上級者向け。"
+ },
+ "com.destroystokyo.paper.event.profile.PreLookupProfileEvent": {
+  "name": "名前からプロフィールを調べる前",
+  "desc": "Mojang API に問い合わせる前に起きる。setUUID() などで結果を先に与えられる。上級者向け。"
+ },
+ "com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent": {
+  "name": "ホワイトリストに入っているか確認するとき",
+  "desc": "参加しようとしたプレイヤーがホワイトリストに入っているかの判定に使われる。setWhitelisted() で結果を変えられる。"
+ },
+ "com.destroystokyo.paper.event.server.AsyncTabCompleteEvent": {
+  "name": "Tab 補完の候補を作るとき（非同期）",
+  "desc": "コマンドやチャットで Tab キーを押したときに、補完候補を非同期で作れる。setCompletions() で候補を設定し、setHandled(true) にする。"
+ },
+ "com.destroystokyo.paper.event.server.GS4QueryEvent": {
+  "name": "サーバー情報の問い合わせ（GS4 Query）を受けたとき",
+  "desc": "サーバー一覧サイトなどからの Query プロトコルの問い合わせに応答するときに起きる。応答内容を変えられる。"
+ },
+ "com.destroystokyo.paper.event.server.PaperServerListPingEvent": {
+  "name": "サーバー一覧で情報を返すとき（Paper拡張）",
+  "desc": "マルチプレイ画面に表示される情報をすべて変えられる。motd()・setMaxPlayers()・setNumPlayers()・getListedPlayers()・setVersion()・setServerIcon() などが使える。キャンセルすると応答しない。"
+ },
+ "com.destroystokyo.paper.event.server.ServerExceptionEvent": {
+  "name": "サーバーで例外が発生したとき",
+  "desc": "プラグインの処理などで、サーバーが続行できる種類のエラーが起きたときに起きる。getException() で内容が分かる。エラー通知などに使う。"
+ },
+ "com.destroystokyo.paper.event.server.ServerTickEndEvent": {
+  "name": "サーバーの 1 tick の処理が終わったとき",
+  "desc": "毎 tick（1 秒に 20 回）、メインの処理が終わった後に起きる。getTickDuration() でかかった時間が分かる。重い処理は入れないこと。"
+ },
+ "com.destroystokyo.paper.event.server.ServerTickStartEvent": {
+  "name": "サーバーの 1 tick の処理が始まるとき",
+  "desc": "毎 tick（1 秒に 20 回）、メインの処理の前に起きる。重い処理は入れないこと。"
+ },
+ "com.destroystokyo.paper.event.server.WhitelistToggleEvent": {
+  "name": "ホワイトリストのオン・オフが切り替わったとき",
+  "desc": "isEnabled() で新しい状態が分かる。"
+ },
+ "com.destroystokyo.paper.loottable.LootableInventoryReplenishEvent": {
+  "name": "ルートチェストの中身が補充されるとき",
+  "desc": "ダンジョンのチェストなど、ルートテーブルを持つ入れ物の中身が（Paper の設定により）補充されるときに起きる。getPlayer() で開けた人が分かる。キャンセルすると補充されない。"
+ },
+ "io.papermc.paper.event.block.BeaconActivatedEvent": {
+  "name": "ビーコンが起動したとき",
+  "desc": "ピラミッドが完成するなどしてビーコンが動き始めたときに起きる。"
+ },
+ "io.papermc.paper.event.block.BeaconDeactivatedEvent": {
+  "name": "ビーコンが止まったとき",
+  "desc": "土台やビーコン自体が壊されるなどして、ビーコンが動かなくなったときに起きる。"
+ },
+ "io.papermc.paper.event.block.BellRevealRaiderEvent": {
+  "name": "ベルで襲撃者が光ったとき（旧）",
+  "desc": "非推奨。ベルの音で襲撃者が発光するときに起きる。"
+ },
+ "io.papermc.paper.event.block.BellRingEvent": {
+  "name": "ベルが鳴ったとき（旧）",
+  "desc": "非推奨。org.bukkit.event.block.BellRingEvent を使う。"
+ },
+ "io.papermc.paper.event.block.BlockBreakBlockEvent": {
+  "name": "ブロックが別のブロックを壊したとき",
+  "desc": "ピストンや水の流れなどで、ブロックが他のブロックを壊してアイテムを落とすときに起きる。getDrops() で落ちるアイテムを変えられる。"
+ },
+ "io.papermc.paper.event.block.BlockBreakProgressUpdateEvent": {
+  "name": "ブロックを壊す進み具合が変わったとき",
+  "desc": "ブロックのひび割れの進み具合が更新されたときに起きる。getProgress() で進み具合（0〜1）が分かる。"
+ },
+ "io.papermc.paper.event.block.BlockFailedDispenseEvent": {
+  "name": "ディスペンサーが空で何も出せなかったとき",
+  "desc": "中身が空のディスペンサー・ドロッパーが作動したときに起きる。setShouldPlayEffect() でカチッという音を鳴らすか決められる。"
+ },
+ "io.papermc.paper.event.block.BlockLockCheckEvent": {
+  "name": "鍵付きブロックの鍵を確かめるとき",
+  "desc": "鍵（lock）が設定されたチェストなどを開けようとしたときに起きる。開けられるかどうかを変えられる。"
+ },
+ "io.papermc.paper.event.block.BlockPreDispenseEvent": {
+  "name": "ディスペンサーがアイテムを出す前",
+  "desc": "ディスペンサー・ドロッパーがアイテムを選んで出す前に起きる。getItemStack() で出すアイテムが分かる。キャンセルすると出さない。"
+ },
+ "io.papermc.paper.event.block.CompostItemEvent": {
+  "name": "ホッパーでコンポスターにアイテムを入れるとき",
+  "desc": "ホッパーからコンポスターにアイテムが入るときに起きる。willRaiseLevel() でレベルが上がるかが分かり、変えることもできる。"
+ },
+ "io.papermc.paper.event.block.DragonEggFormEvent": {
+  "name": "ドラゴンの卵ができるとき",
+  "desc": "エンダードラゴンを倒したあと、ドラゴンの卵が置かれるときに起きる。キャンセルすると卵ができない。"
+ },
+ "io.papermc.paper.event.block.PlayerShearBlockEvent": {
+  "name": "プレイヤーがブロックをハサミで刈ったとき",
+  "desc": "カボチャを刈って種を出す、ミツバチの巣からハニカムを取るなどで起きる。getDrops() で落ちるアイテムを変えられる。キャンセルすると刈れない。"
+ },
+ "io.papermc.paper.event.block.TargetHitEvent": {
+  "name": "的ブロックに飛び道具が当たったとき",
+  "desc": "getSignalStrength() で出るレッドストーン信号の強さが分かり、変えることもできる。キャンセルすると信号が出ない。"
+ },
+ "io.papermc.paper.event.block.VaultChangeStateEvent": {
+  "name": "宝物庫（Vault）の状態が変わったとき",
+  "desc": "試練の間の宝物庫が「待機中」「起動」「報酬を出す」などに切り替わるときに起きる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent": {
+  "name": "ログインしてよいか最終確認するとき",
+  "desc": "接続がログイン・設定の段階に進めるか確認するときに起きる。allow()/kickMessage で拒否できる。上級者向け。"
+ },
+ "io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent": {
+  "name": "接続の設定段階（非同期）",
+  "desc": "プレイヤーが参加する前の「設定」段階で、リソースパックの送信などをしたいときに使う（非同期）。この間は接続が設定段階に留まる。上級者向け。"
+ },
+ "io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent": {
+  "name": "行動規範（Code of Conduct）を送るとき",
+  "desc": "サーバーの行動規範をプレイヤーに表示しようとするときに起きる。上級者向け。"
+ },
+ "io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent": {
+  "name": "初めて設定段階に入ったとき",
+  "desc": "ログイン直後、最初の設定段階に入ったときに起きる。上級者向け。"
+ },
+ "io.papermc.paper.event.connection.configuration.PlayerConnectionReconfigureEvent": {
+  "name": "再び設定段階に入ったとき",
+  "desc": "参加中のプレイヤーが設定段階に戻されたときに起きる。キックされるまで設定段階に留まる。上級者向け。"
+ },
+ "io.papermc.paper.event.entity.ElderGuardianAppearanceEvent": {
+  "name": "エルダーガーディアンが目の前に現れたとき",
+  "desc": "エルダーガーディアンが採掘速度低下を与えて、画面に大きく顔が出るときに起きる。キャンセルすると演出が出ない。"
+ },
+ "io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent": {
+  "name": "メイスの叩きつけ攻撃をしようとしたとき",
+  "desc": "メイスで落下攻撃をしようとしたときに起きる。結果を変えられる。"
+ },
+ "io.papermc.paper.event.entity.EntityAttemptSpinAttackEvent": {
+  "name": "激流の回転攻撃をしようとしたとき",
+  "desc": "激流の回転中に相手に当たろうとしたときに起きる。キャンセルすると攻撃しない。"
+ },
+ "io.papermc.paper.event.entity.EntityBreakByEntityEvent": {
+  "name": "エンティティがエンティティに壊されたとき",
+  "desc": "getDamageSource() で壊した原因が分かる。キャンセルすると壊れない。"
+ },
+ "io.papermc.paper.event.entity.EntityBreakEvent": {
+  "name": "エンティティが壊されたとき",
+  "desc": "額縁・絵・防具立てなど、壊れるエンティティが取り除かれるときに起きる。キャンセルすると壊れない。"
+ },
+ "io.papermc.paper.event.entity.EntityCollideWithEntityEvent": {
+  "name": "エンティティ同士がぶつかったとき",
+  "desc": "2 つのエンティティが押し合うときに起きる。キャンセルすると押し合わない。"
+ },
+ "io.papermc.paper.event.entity.EntityCompostItemEvent": {
+  "name": "エンティティがコンポスターにアイテムを入れるとき",
+  "desc": "村人（農民）がコンポスターを使うときなどに起きる。setWillRaiseLevel() でレベルが上がるか決められる。キャンセルすると入れない。"
+ },
+ "io.papermc.paper.event.entity.EntityConstructEvent": {
+  "name": "ゴーレムやウィザーが組み立てられるとき",
+  "desc": "ブロックの並びでアイアンゴーレム・スノーゴーレム・ウィザーなどが作られる直前に起きる。キャンセルすると生まれない。"
+ },
+ "io.papermc.paper.event.entity.EntityDamageItemEvent": {
+  "name": "エンティティの持ち物・防具の耐久値が減るとき",
+  "desc": "モブなどの防具・道具が攻撃や使用で傷むときに起きる。setDamage() で減る量を変えられる。キャンセルすると減らない。プレイヤーは PlayerItemDamageEvent。"
+ },
+ "io.papermc.paper.event.entity.EntityDyeEvent": {
+  "name": "エンティティが染料で染められたとき",
+  "desc": "オオカミやネコの首輪などを染めるときに起きる。setColor() で色を変えられる。キャンセルすると染まらない。"
+ },
+ "io.papermc.paper.event.entity.EntityEffectTickEvent": {
+  "name": "ポーション効果が毎 tick 作用するとき",
+  "desc": "再生・毒などの効果がエンティティに作用するたびに起きる。キャンセルするとその回は作用しない。"
+ },
+ "io.papermc.paper.event.entity.EntityEquipmentChangedEvent": {
+  "name": "エンティティの装備が変わったとき",
+  "desc": "手持ちや防具が変わったことが検出されたときに起きる。getEquipmentChanges() で変わった部位が分かる。"
+ },
+ "io.papermc.paper.event.entity.EntityFertilizeEggEvent": {
+  "name": "繁殖で卵ができるとき",
+  "desc": "カメ・カエル・スニッファーなど、繁殖の結果として卵ができるときに起きる。キャンセルすると卵ができない。"
+ },
+ "io.papermc.paper.event.entity.EntityIgniteEvent": {
+  "name": "エンティティに火がついたとき",
+  "desc": "クリーパーが火打石で、TNT トロッコがレッドストーンで着火したときなどに起きる。キャンセルすると着火しない。"
+ },
+ "io.papermc.paper.event.entity.EntityInsideBlockEvent": {
+  "name": "エンティティがブロックの当たり判定に入ったとき",
+  "desc": "クモの巣・炎・ポータル・ベリーの茂みなどの中に入ったときに起きる。キャンセルするとブロックの効果（減速・ダメージなど）を受けない。"
+ },
+ "io.papermc.paper.event.entity.EntityKnockbackEvent": {
+  "name": "エンティティがノックバックを受けたとき",
+  "desc": "攻撃や爆発などで吹き飛ばされるときに起きる。getCause() で原因、setKnockback() で吹き飛ぶ向きと強さを変えられる。キャンセルすると吹き飛ばない。"
+ },
+ "io.papermc.paper.event.entity.EntityLandEvent": {
+  "name": "エンティティが着地したとき",
+  "desc": "落下したエンティティがブロックの上に着地したときに起きる。"
+ },
+ "io.papermc.paper.event.entity.EntityLoadCrossbowEvent": {
+  "name": "クロスボウに矢を装填したとき",
+  "desc": "getCrossbow() でクロスボウが分かる。setConsumeItem() で矢を消費するか決められる。キャンセルすると装填しない。"
+ },
+ "io.papermc.paper.event.entity.EntityLungeEvent": {
+  "name": "槍で突進しようとしたとき",
+  "desc": "生き物が槍で突進（lunge）しようとするときに起きる。キャンセルすると突進しない。"
+ },
+ "io.papermc.paper.event.entity.EntityMoveEvent": {
+  "name": "プレイヤー以外の生き物が動いたとき",
+  "desc": "モブが移動・向きを変えたときに起きる。getFrom()/getTo() で前後の位置が分かる。たくさん起きるので重い処理は入れないこと。プレイヤーは PlayerMoveEvent。"
+ },
+ "io.papermc.paper.event.entity.EntityPortalReadyEvent": {
+  "name": "エンティティがポータルで移動する準備ができたとき",
+  "desc": "ポータルに十分な時間いて、別のディメンションへ移る直前に起きる。setTargetWorld() で行き先を変えられる。キャンセルすると移動しない。"
+ },
+ "io.papermc.paper.event.entity.EntityPotentSulfurLaunchEvent": {
+  "name": "硫黄の間欠泉で打ち上げられたとき",
+  "desc": "エンティティが Potent Sulfur の間欠泉で上に飛ばされるときに起きる。"
+ },
+ "io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent": {
+  "name": "攻撃で押されたとき",
+  "desc": "別のエンティティの攻撃でノックバックとして押されるときに起きる。getPushedBy() で押した相手、setKnockback() で押す量を変えられる。キャンセルすると押されない。"
+ },
+ "io.papermc.paper.event.entity.EntityToggleSitEvent": {
+  "name": "エンティティが座った・立ったとき",
+  "desc": "オオカミ・ネコ・オウムなどが座る、または立ち上がるときに起きる。getSittingState() で座ったかが分かる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.entity.FishHookStateChangeEvent": {
+  "name": "釣り針の状態が変わったとき",
+  "desc": "釣り針が「飛んでいる」「エンティティに引っかかった」「浮いている」に変わる直前に起きる。"
+ },
+ "io.papermc.paper.event.entity.ItemTransportingEntitySortEvent": {
+  "name": "コッパーゴーレムがアイテムの置き場所を調べるとき",
+  "desc": "コッパーゴーレムなどが、運んでいるアイテムをその入れ物に入れてよいか調べるときに起きる。"
+ },
+ "io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent": {
+  "name": "コッパーゴーレムが運び先を探すとき",
+  "desc": "コッパーゴーレムなどが、アイテムを運ぶ先の入れ物として使えるか確かめるときに起きる。"
+ },
+ "io.papermc.paper.event.entity.PufferFishStateChangeEvent": {
+  "name": "フグが膨らむ・しぼむとき",
+  "desc": "getNewPuffState() で新しい状態が分かる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.entity.ShulkerDuplicateEvent": {
+  "name": "シュルカーが増えるとき",
+  "desc": "シュルカーが自分を複製して新しいシュルカーを出すときに起きる。getParent() で元のシュルカーが分かる。キャンセルすると増えない。"
+ },
+ "io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent": {
+  "name": "サルファーキューブがアイテムを飲み込んだとき",
+  "desc": "キャンセルすると飲み込まない。"
+ },
+ "io.papermc.paper.event.entity.TameableDeathMessageEvent": {
+  "name": "ペットの死亡メッセージを送るとき",
+  "desc": "飼いならしたペットが死んで、飼い主に死亡メッセージが送られるときに起きる。deathMessage() で文面を変えられる。キャンセルすると送られない。"
+ },
+ "io.papermc.paper.event.entity.WardenAngerChangeEvent": {
+  "name": "ウォーデンの怒りが変わったとき",
+  "desc": "ウォーデンがあるエンティティへの怒りの大きさを変えたときに起きる。getTarget() で相手、setNewAnger() で怒りの大きさを変えられる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.entity.WaterBottleSplashEvent": {
+  "name": "水のスプラッシュポーションが割れたとき",
+  "desc": "火を消す・エンダーマンにダメージを与えるなど、相手ごとの効果を getToDamage()・getToExtinguish() などで変えられる。キャンセルすると効果がない。"
+ },
+ "io.papermc.paper.event.inventory.ItemCraftedEvent": {
+  "name": "クラフトしたアイテムを取り出したとき",
+  "desc": "作業台などの完成品の枠からプレイヤーがアイテムを取ったときに起きる。"
+ },
+ "io.papermc.paper.event.inventory.PlayerBundleItemSelectEvent": {
+  "name": "バンドルの中のアイテムを選んだとき",
+  "desc": "プレイヤーがバンドルの中身から 1 つを選んだときに起きる。"
+ },
+ "io.papermc.paper.event.inventory.PrepareHopperTransferEvent": {
+  "name": "ホッパーが運ぶアイテムを選ぶ前",
+  "desc": "ホッパーやホッパー付きトロッコが、どのアイテムを動かすか決める前に起きる（InventoryMoveItemEvent より前）。"
+ },
+ "io.papermc.paper.event.packet.ClientTickEndEvent": {
+  "name": "クライアントの 1 tick が終わったとき",
+  "desc": "クライアントから tick 終了のパケットを受け取ったときに起きる。上級者向け。"
+ },
+ "io.papermc.paper.event.packet.PlayerChunkLoadEvent": {
+  "name": "プレイヤーにチャンクが送られたとき",
+  "desc": "プレイヤーのクライアントがチャンクを受け取ったときに起きる。偽のエンティティを見せるなどに使う。上級者向け。"
+ },
+ "io.papermc.paper.event.packet.PlayerChunkUnloadEvent": {
+  "name": "プレイヤーからチャンクが見えなくなったとき",
+  "desc": "チャンクの読み込み解除パケットがプレイヤーに送られたときに起きる。上級者向け。"
+ },
+ "io.papermc.paper.event.packet.UncheckedSignChangeEvent": {
+  "name": "確認前の看板の書き換え",
+  "desc": "実際には看板が無い位置の看板を書き換えようとしたとき（偽の看板 UI での入力など）に起きる。上級者向け。"
+ },
+ "io.papermc.paper.event.player.AsyncChatCommandDecorateEvent": {
+  "name": "/me や /say の文章を装飾するとき",
+  "desc": "チャット系コマンドの文章をサーバーが装飾するときに起きる（非同期）。"
+ },
+ "io.papermc.paper.event.player.AsyncChatDecorateEvent": {
+  "name": "チャットの文章を装飾するとき",
+  "desc": "チャットの文章に色や書式を付ける段階で起きる（非同期）。result() で装飾後の文章を変えられる。"
+ },
+ "io.papermc.paper.event.player.AsyncChatEvent": {
+  "name": "プレイヤーがチャットを送ったとき",
+  "desc": "プレイヤーがチャットを送ると起きる（非同期）。message() で内容、renderer() で表示形式、viewers() で受け取る人を変えられる。キャンセルすると送られない。チャットにはこれを使う。"
+ },
+ "io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent": {
+  "name": "参加時のスポーン地点を決めるとき",
+  "desc": "プレイヤーが参加するときに、出現する位置を決める段階で起きる（非同期）。setSpawnLocation() で出現位置を変えられる。"
+ },
+ "io.papermc.paper.event.player.CartographyItemEvent": {
+  "name": "製図台で地図を取り出したとき",
+  "desc": "製図台で加工した地図を受け取るときに起きる。キャンセルすると取り出せない。"
+ },
+ "io.papermc.paper.event.player.ChatEvent": {
+  "name": "プレイヤーがチャットを送ったとき（同期・旧）",
+  "desc": "非推奨。AsyncChatEvent を使う。"
+ },
+ "io.papermc.paper.event.player.PlayerAdvancementCriterionRevokeEvent": {
+  "name": "進捗の条件が取り消されたとき",
+  "desc": "コマンドなどで進捗の条件がプレイヤーから取り消されるときに起きる。キャンセルすると取り消されない。"
+ },
+ "io.papermc.paper.event.player.PlayerAdvancementRevokeEvent": {
+  "name": "進捗が取り消されたとき",
+  "desc": "達成済みの進捗がプレイヤーから取り消されたときに起きる。"
+ },
+ "io.papermc.paper.event.player.PlayerArmSwingEvent": {
+  "name": "プレイヤーが腕を振ったとき",
+  "desc": "攻撃やブロック叩きで腕を振ったときに起きる。getHand() でどちらの腕かが分かる。キャンセルすると振らない。"
+ },
+ "io.papermc.paper.event.player.PlayerBedFailEnterEvent": {
+  "name": "ベッドで寝られなかったとき",
+  "desc": "昼間・近くに敵がいる・ベッドが遠いなどでベッドに入れなかったときに起きる。getFailReason() で理由、setWillExplode() でネザーなどで爆発するかを変えられる。"
+ },
+ "io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent": {
+  "name": "ビーコンの効果を設定したとき",
+  "desc": "プレイヤーがビーコンの画面で効果を選んだときに起きる。setPrimary()/setSecondary() で効果を変えられる。キャンセルすると反映されない。"
+ },
+ "io.papermc.paper.event.player.PlayerClientLoadedWorldEvent": {
+  "name": "プレイヤーのワールド読み込みが終わったとき",
+  "desc": "参加やリスポーンの後、クライアントがワールドを読み込み終えて動ける状態になったときに起きる。"
+ },
+ "io.papermc.paper.event.player.PlayerCustomClickEvent": {
+  "name": "カスタムクリックが送られたとき",
+  "desc": "チャットやダイアログの「カスタムクリック」アクションをプレイヤーが押したときに起きる。getIdentifier() で識別子が分かる。"
+ },
+ "io.papermc.paper.event.player.PlayerDeepSleepEvent": {
+  "name": "プレイヤーが十分に眠ったとき",
+  "desc": "夜や雷雨を飛ばせるだけ眠ったと判定されるときに起きる。キャンセルすると眠った人数に数えられない。"
+ },
+ "io.papermc.paper.event.player.PlayerFailMoveEvent": {
+  "name": "プレイヤーの移動が拒否されたとき",
+  "desc": "速すぎる・ブロックにめり込むなどの理由で、サーバーがプレイヤーの移動を認めなかったときに起きる。getFailReason() で理由が分かり、setAllowed(true) で許可できる。"
+ },
+ "io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent": {
+  "name": "植木鉢に植物を入れた・取り出したとき",
+  "desc": "isPlacing() で入れたか取り出したかが分かる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.player.PlayerInsertLecternBookEvent": {
+  "name": "書見台に本を置いたとき",
+  "desc": "getBook() で置く本が分かる。キャンセルすると置かれない。"
+ },
+ "io.papermc.paper.event.player.PlayerInventorySlotChangeEvent": {
+  "name": "プレイヤーのインベントリの枠の中身が変わったとき",
+  "desc": "拾う・クラフトする・動かすなど、理由を問わずインベントリのある枠の中身が変わったときに起きる。getSlot()・getOldItemStack()・getNewItemStack() が使える。"
+ },
+ "io.papermc.paper.event.player.PlayerItemCooldownEvent": {
+  "name": "アイテムにクールダウンが付いたとき",
+  "desc": "エンダーパールや盾などを使ってクールダウンが付くときに起きる。setCooldown() で長さを変えられる。キャンセルすると付かない。"
+ },
+ "io.papermc.paper.event.player.PlayerItemFrameChangeEvent": {
+  "name": "額縁のアイテムを置いた・回した・取ったとき",
+  "desc": "getAction() で操作（置く・回す・取る）が分かる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.player.PlayerItemGroupCooldownEvent": {
+  "name": "アイテムのグループにクールダウンがかかるとき",
+  "desc": "エンダーパールやゴーグルなど、同じグループのアイテムにまとめてクールダウンがかかるときに起きる。setCooldown() で長さを変えられる。キャンセルするとかからない。"
+ },
+ "io.papermc.paper.event.player.PlayerLecternPageChangeEvent": {
+  "name": "書見台の本のページをめくったとき",
+  "desc": "getOldPage()/getNewPage() でページが分かり、setNewPage() で変えられる。キャンセルするとめくれない。"
+ },
+ "io.papermc.paper.event.player.PlayerLoomPatternSelectEvent": {
+  "name": "機織り機で模様を選んだとき",
+  "desc": "setPattern() で模様を変えられる。キャンセルすると選べない。"
+ },
+ "io.papermc.paper.event.player.PlayerMapFilledEvent": {
+  "name": "空の地図から地図を作ったとき",
+  "desc": "空の地図を右クリックして地図ができたときに起きる。setCreatedMap() でできる地図を変えられる。"
+ },
+ "io.papermc.paper.event.player.PlayerNameEntityEvent": {
+  "name": "名札でモブに名前を付けたとき",
+  "desc": "getName() で付ける名前、setPersistent() で消えなくするかを変えられる。キャンセルすると名前が付かない。"
+ },
+ "io.papermc.paper.event.player.PlayerOpenSignEvent": {
+  "name": "看板の編集画面を開いたとき",
+  "desc": "置いたとき・右クリックしたときなど、看板の文字を書き換える画面が開くときに起きる。getCause() で理由が分かる。キャンセルすると開かない。"
+ },
+ "io.papermc.paper.event.player.PlayerPickBlockEvent": {
+  "name": "ブロックをピックしたとき（中クリック）",
+  "desc": "ブロックを中クリックして同じアイテムを手に取るときに起きる。getBlock() でブロックが分かる。キャンセルすると取らない。"
+ },
+ "io.papermc.paper.event.player.PlayerPickEntityEvent": {
+  "name": "エンティティをピックしたとき（中クリック）",
+  "desc": "エンティティを中クリックしてスポーンエッグなどを取るときに起きる。getEntity() で相手が分かる。キャンセルすると取らない。"
+ },
+ "io.papermc.paper.event.player.PlayerPickItemEvent": {
+  "name": "アイテムをピックしたとき（中クリック）",
+  "desc": "ブロックやエンティティを中クリックして手に取るときの共通イベント。setTargetSlot()・setSourceSlot() で入れる枠を変えられる。キャンセルすると取らない。"
+ },
+ "io.papermc.paper.event.player.PlayerPurchaseEvent": {
+  "name": "商人と取引したとき（全般）",
+  "desc": "プレイヤーが独自の取引画面で取引したときに起きる。setRewardExp() などで報酬を変えられる。キャンセルすると取引されない。村人との取引は PlayerTradeEvent。"
+ },
+ "io.papermc.paper.event.player.PlayerServerFullCheckEvent": {
+  "name": "満員かどうか判定するとき",
+  "desc": "プレイヤーの参加時に、サーバーが満員とみなされるかを計算するときに起きる。allow() で満員でも入れるようにできる。"
+ },
+ "io.papermc.paper.event.player.PlayerShieldDisableEvent": {
+  "name": "盾が使えなくなったとき",
+  "desc": "斧で攻撃されるなどして盾が一時的に使えなくなるときに起きる。setCooldown() で時間を変えられる。キャンセルすると盾が使えたままになる。"
+ },
+ "io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent": {
+  "name": "看板をクリックしてコマンドが動くとき",
+  "desc": "クリックで実行されるコマンドを持つ看板を押したときに起きる。getSign() で看板、getSide() で面が分かる。キャンセルすると実行されない。"
+ },
+ "io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent": {
+  "name": "石切台でレシピを選んだとき",
+  "desc": "setStonecuttingRecipe() でレシピを変えられる。キャンセルすると選べない。"
+ },
+ "io.papermc.paper.event.player.PlayerStopUsingItemEvent": {
+  "name": "アイテムを使うのをやめたとき",
+  "desc": "弓を引くのをやめた・盾を下ろした・食べるのを途中でやめたときなどに起きる。getTicksHeldFor() で使っていた時間が分かる。"
+ },
+ "io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent": {
+  "name": "装備スロットとアイテムを入れ替えたとき",
+  "desc": "防具を右クリックで着るなど、手のアイテムと装備スロットを入れ替えるときに起きる。キャンセルすると入れ替わらない。"
+ },
+ "io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent": {
+  "name": "アイテムで子どもの成長を止めた・再開したとき",
+  "desc": "キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.player.PlayerTrackEntityEvent": {
+  "name": "プレイヤーがエンティティを見えるようになったとき",
+  "desc": "エンティティがプレイヤーの表示範囲に入り、クライアントに送られるときに起きる。キャンセルするとそのプレイヤーには見えない。"
+ },
+ "io.papermc.paper.event.player.PlayerTradeEvent": {
+  "name": "プレイヤーが村人と取引したとき",
+  "desc": "村人・行商人と取引したときに起きる。getTrade() で取引内容、setRewardExp()・setIncreaseTradeUses() で報酬や使用回数を変えられる。キャンセルすると取引しない。"
+ },
+ "io.papermc.paper.event.player.PlayerUntrackEntityEvent": {
+  "name": "プレイヤーからエンティティが見えなくなったとき",
+  "desc": "エンティティが表示範囲から外れてクライアントから消されるときに起きる。"
+ },
+ "io.papermc.paper.event.player.PrePlayerAttackEntityEvent": {
+  "name": "プレイヤーがエンティティを攻撃しようとしたとき",
+  "desc": "攻撃の処理より前に起きる。willAttack() で実際に攻撃になるかが分かる。キャンセルすると攻撃しない（クールダウンもリセットされない）。"
+ },
+ "io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent": {
+  "name": "データ変換でブロックエンティティが消されるとき",
+  "desc": "古いワールドの変換時、もう存在しない種類のブロックエンティティが削除されるときに起きる（非同期）。上級者向け。"
+ },
+ "io.papermc.paper.event.server.ServerResourcesReloadedEvent": {
+  "name": "データパックなどが再読み込みされたとき",
+  "desc": "/reload や /minecraft:reload でデータパックなどが読み込み直された後に起きる。getCause() で理由が分かる。"
+ },
+ "io.papermc.paper.event.server.WhitelistStateUpdateEvent": {
+  "name": "プレイヤーのホワイトリスト状態が変わったとき",
+  "desc": "プレイヤーがホワイトリストに追加・削除されたときに起きる。getStatus() で追加か削除かが分かる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.world.StructuresLocateEvent": {
+  "name": "構造物を探すとき",
+  "desc": "探検家の地図や /locate、イルカなどが構造物を探す前に起きる。setResult() で見つかったことにする場所を設定できる。"
+ },
+ "io.papermc.paper.event.world.WorldDifficultyChangeEvent": {
+  "name": "ワールドの難易度が変わったとき",
+  "desc": "コマンドや API で難易度が変わったときに起きる。getDifficulty() で新しい難易度が分かる。"
+ },
+ "io.papermc.paper.event.world.WorldGameRuleChangeEvent": {
+  "name": "ゲームルールが変わったとき",
+  "desc": "コマンド・設定画面・API でゲームルールが変わるときに起きる。getGameRule()/getValue() で分かり、setValue() で変えられる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent": {
+  "name": "ワールドボーダーの大きさが変わるとき",
+  "desc": "ワールドボーダーの大きさがすぐに、または時間をかけて変わるときに起きる。setNewSize()・setDuration() で変えられる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent": {
+  "name": "ワールドボーダーの大きさの変化が終わったとき",
+  "desc": "時間をかけて動いていたワールドボーダーが止まったときに起きる。"
+ },
+ "io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent": {
+  "name": "ワールドボーダーの中心が変わるとき",
+  "desc": "setNewCenter() で中心を変えられる。キャンセルすると変わらない。"
+ },
+ "io.papermc.paper.threadedregions.RegionizedServerInitEvent": {
+  "name": "サーバーの初期化が終わったとき（Folia）",
+  "desc": "Folia で、サーバーの準備が終わり各地域の並列処理が始まる前に起きる。"
+ },
+ "org.bukkit.event.block.BellResonateEvent": {
+  "name": "ベルが共鳴したとき",
+  "desc": "鳴らしたベルが響いて、近くの襲撃者を光らせるときに起きる。getResonatedEntities() で光るエンティティを変えられる。"
+ },
+ "org.bukkit.event.block.BellRingEvent": {
+  "name": "ベルが鳴らされたとき",
+  "desc": "getEntity() で鳴らしたエンティティ、getDirection() で叩いた向きが分かる。キャンセルすると鳴らない。"
+ },
+ "org.bukkit.event.block.BlockBreakEvent": {
+  "name": "プレイヤーがブロックを壊したとき",
+  "desc": "プレイヤーがブロックを壊すときに起きる。getBlock() でブロック、getPlayer() で壊した人が分かる。setDropItems() でアイテムを落とすか、setExpToDrop() で経験値を変えられる。キャンセルすると壊れない（保護プラグインでよく使う）。"
+ },
+ "org.bukkit.event.block.BlockBurnEvent": {
+  "name": "ブロックが燃え尽きたとき",
+  "desc": "火が燃え移ってブロックが燃えてなくなるときに起きる。getIgnitingBlock() で火元が分かる。キャンセルすると燃え尽きない。"
+ },
+ "org.bukkit.event.block.BlockCanBuildEvent": {
+  "name": "ブロックを置けるか判定するとき",
+  "desc": "ブロックを置こうとしたとき、そこに置けるかを判定する段階で起きる。setBuildable() で置けるかどうかを変えられる。"
+ },
+ "org.bukkit.event.block.BlockCookEvent": {
+  "name": "ブロックで調理・精錬が完了したとき",
+  "desc": "焚き火などでアイテムの調理が終わったときに起きる。getSource() で元、setResult() でできるアイテムを変えられる。キャンセルすると完成しない。"
+ },
+ "org.bukkit.event.block.BlockDamageAbortEvent": {
+  "name": "ブロックを壊すのをやめたとき",
+  "desc": "プレイヤーがブロックを叩くのを途中でやめたときに起きる。"
+ },
+ "org.bukkit.event.block.BlockDamageEvent": {
+  "name": "プレイヤーがブロックを叩き始めたとき",
+  "desc": "ブロックを壊そうと叩き始めたときに起きる。setInstaBreak(true) で一撃で壊れるようにできる。キャンセルすると壊し始められない。"
+ },
+ "org.bukkit.event.block.BlockDispenseArmorEvent": {
+  "name": "ディスペンサーが防具を着せたとき",
+  "desc": "ディスペンサーが近くのエンティティに防具などを装備させるときに起きる。getTargetEntity() で相手が分かる。キャンセルすると着せない。"
+ },
+ "org.bukkit.event.block.BlockDispenseEvent": {
+  "name": "ディスペンサーからアイテムが出たとき",
+  "desc": "ディスペンサー・ドロッパーからアイテムが出るときに起きる。getItem()/setItem() で出るアイテム、setVelocity() で勢いを変えられる。キャンセルすると出ない。"
+ },
+ "org.bukkit.event.block.BlockDispenseLootEvent": {
+  "name": "ブロックからルートが出たとき",
+  "desc": "宝物庫などがルートテーブルからアイテムを出すときに起きる。setDispensedLoot() で出るアイテムを変えられる。キャンセルすると出ない。"
+ },
+ "org.bukkit.event.block.BlockDropItemEvent": {
+  "name": "プレイヤーが壊したブロックのアイテムが落ちたとき",
+  "desc": "BlockBreakEvent の後、落ちるアイテムが決まった段階で起きる。getItems() で落ちるアイテムを取り除ける。キャンセルすると何も落ちない。"
+ },
+ "org.bukkit.event.block.BlockExpEvent": {
+  "name": "ブロックから経験値が出るとき",
+  "desc": "鉱石を壊したときなど、ブロックが経験値を出すときに起きる。setExpToDrop() で量を変えられる。"
+ },
+ "org.bukkit.event.block.BlockExplodeEvent": {
+  "name": "ブロックが爆発したとき",
+  "desc": "ベッドやリスポーンアンカーなど、ブロックが爆発するときに起きる。blockList() で壊れるブロックを変えられる。キャンセルすると爆発しない。"
+ },
+ "org.bukkit.event.block.BlockFadeEvent": {
+  "name": "ブロックが消える・溶けるとき",
+  "desc": "雪や氷が溶ける、炎が消える、サンゴが死ぬなど、環境によってブロックが変わる・消えるときに起きる。getNewState() で変化後が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.block.BlockFertilizeEvent": {
+  "name": "骨粉で植物を育てたとき",
+  "desc": "骨粉で植物が育つときに起きる。getBlocks() で変わるブロックが分かり、取り除くこともできる。キャンセルすると育たない。"
+ },
+ "org.bukkit.event.block.BlockFormEvent": {
+  "name": "ブロックが自然にできたとき",
+  "desc": "雪が積もる、水が凍る、コンクリートパウダーが固まるなど、環境によってブロックができるときに起きる。getNewState() で変化後が分かる。キャンセルするとできない。"
+ },
+ "org.bukkit.event.block.BlockFromToEvent": {
+  "name": "水・溶岩が流れたとき",
+  "desc": "液体が隣に流れ広がるとき、またはドラゴンの卵がテレポートするときに起きる。getToBlock() で流れ先が分かる。キャンセルすると流れない。"
+ },
+ "org.bukkit.event.block.BlockGrowEvent": {
+  "name": "作物や植物が自然に育ったとき",
+  "desc": "小麦やサトウキビ、サボテンなどが自然に成長するときに起きる。getNewState() で成長後が分かる。キャンセルすると育たない。"
+ },
+ "org.bukkit.event.block.BlockIgniteEvent": {
+  "name": "ブロックに火がついたとき",
+  "desc": "火打石・溶岩・雷・延焼などでブロックに火がつくときに起きる。getCause() で原因、getPlayer() で火をつけたプレイヤーが分かる。キャンセルすると火がつかない。"
+ },
+ "org.bukkit.event.block.BlockMultiPlaceEvent": {
+  "name": "一度に複数のブロックが置かれたとき",
+  "desc": "ベッドやドアなど、1 回の設置で 2 つ以上のブロックができるときに起きる。getReplacedBlockStates() で置かれる全ブロックが分かる。キャンセルすると置けない。"
+ },
+ "org.bukkit.event.block.BlockPhysicsEvent": {
+  "name": "ブロックの更新チェックが起きたとき",
+  "desc": "隣のブロックが変わるなどして、ブロックの状態を確かめ直すときに起きる。非常に多く起きるので重い処理は入れないこと。キャンセルすると更新されない。"
+ },
+ "org.bukkit.event.block.BlockPistonExtendEvent": {
+  "name": "ピストンが伸びたとき",
+  "desc": "getBlocks() で押されるブロック、getDirection() で向きが分かる。キャンセルすると伸びない。"
+ },
+ "org.bukkit.event.block.BlockPistonRetractEvent": {
+  "name": "ピストンが縮んだとき",
+  "desc": "getBlocks() で引っ張られるブロックが分かる。キャンセルすると縮まない。"
+ },
+ "org.bukkit.event.block.BlockPlaceEvent": {
+  "name": "プレイヤーがブロックを置いたとき",
+  "desc": "getPlayer() で置いた人、getBlockPlaced() で置かれたブロック、getBlockAgainst() で隣のブロックが分かる。キャンセルすると置けない。"
+ },
+ "org.bukkit.event.block.BlockReceiveGameEvent": {
+  "name": "スカルクセンサーが振動を感知したとき",
+  "desc": "スカルクセンサーなどが足音やブロックの設置などの振動を受け取るときに起きる。getEvent() で振動の種類、getEntity() で原因が分かる。キャンセルすると反応しない。"
+ },
+ "org.bukkit.event.block.BlockRedstoneEvent": {
+  "name": "レッドストーン信号が変わったとき",
+  "desc": "getOldCurrent()/getNewCurrent() で前後の信号の強さが分かり、setNewCurrent() で変えられる。"
+ },
+ "org.bukkit.event.block.BlockShearEntityEvent": {
+  "name": "ディスペンサーのハサミで羊などを刈ったとき",
+  "desc": "setDrops() で落ちるアイテムを変えられる。キャンセルすると刈れない。"
+ },
+ "org.bukkit.event.block.BlockSpreadEvent": {
+  "name": "ブロックが広がったとき",
+  "desc": "炎・キノコ・草・ツルなどが周りに広がるときに起きる。getSource() で元のブロックが分かる。キャンセルすると広がらない。"
+ },
+ "org.bukkit.event.block.BrewingStartEvent": {
+  "name": "醸造台が醸造を始めたとき",
+  "desc": "setBrewingTime() で醸造にかかる時間を変えられる。"
+ },
+ "org.bukkit.event.block.CampfireStartEvent": {
+  "name": "焚き火が料理を始めたとき",
+  "desc": "setTotalCookTime() で焼ける時間を変えられる。"
+ },
+ "org.bukkit.event.block.CauldronLevelChangeEvent": {
+  "name": "大釜の水位が変わったとき",
+  "desc": "水を汲む・入れる・雨がたまるなどで大釜の中身が変わるときに起きる。getReason() で理由、getEntity() で操作したエンティティが分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.block.CrafterCraftEvent": {
+  "name": "自動作業台（クラフター）がクラフトするとき",
+  "desc": "setResult() でできるアイテムを変えられる。キャンセルすると作らない。"
+ },
+ "org.bukkit.event.block.EntityBlockFormEvent": {
+  "name": "エンティティがブロックを作ったとき",
+  "desc": "雪だるまが雪を積もらせる、氷渡りで氷ができるなどのときに起きる。getEntity() で作ったエンティティが分かる。キャンセルするとできない。"
+ },
+ "org.bukkit.event.block.FluidLevelChangeEvent": {
+  "name": "液体の量が変わったとき",
+  "desc": "周りのブロックが変わって水・溶岩の量が変わるときに起きる。setNewData() で変えられる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.block.InventoryBlockStartEvent": {
+  "name": "かまど・醸造台・焚き火が動き始めたとき",
+  "desc": "かまどの精錬、醸造台の醸造、焚き火の調理が始まるときの共通イベント。getSource() で材料が分かる。"
+ },
+ "org.bukkit.event.block.LeavesDecayEvent": {
+  "name": "葉が自然に消えたとき",
+  "desc": "原木から離れた葉が自然に消えるときに起きる。キャンセルすると消えない。"
+ },
+ "org.bukkit.event.block.MoistureChangeEvent": {
+  "name": "耕地の湿り具合が変わったとき",
+  "desc": "近くの水によって耕地が湿る・乾くときに起きる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.block.NotePlayEvent": {
+  "name": "音符ブロックが鳴ったとき",
+  "desc": "プレイヤーやレッドストーンで音符ブロックが鳴るときに起きる。setNote()・setInstrument() で音や楽器を変えられる。キャンセルすると鳴らない。"
+ },
+ "org.bukkit.event.block.SculkBloomEvent": {
+  "name": "スカルクカタリストが広がり始めたとき",
+  "desc": "近くでモブが倒れ、スカルクカタリストから新しいスカルクの広がりが生まれるときに起きる。setCharge() で強さを変えられる。キャンセルすると広がらない。"
+ },
+ "org.bukkit.event.block.SignChangeEvent": {
+  "name": "プレイヤーが看板の文字を書き換えたとき",
+  "desc": "看板の編集を終えたときに起きる。lines()/line() で文字を読んだり変えたりできる。キャンセルすると書き換わらない。"
+ },
+ "org.bukkit.event.block.SpongeAbsorbEvent": {
+  "name": "スポンジが水を吸ったとき",
+  "desc": "getBlocks() で吸われる水が分かり、取り除くこともできる。キャンセルすると吸わない。"
+ },
+ "org.bukkit.event.block.TNTPrimeEvent": {
+  "name": "TNT に火がついたとき",
+  "desc": "ワールドの TNT が着火されたときに起きる。getCause() で原因（火・レッドストーン・プレイヤー・爆発など）、getPrimingEntity() で着火したエンティティが分かる。キャンセルすると着火しない。"
+ },
+ "org.bukkit.event.block.VaultDisplayItemEvent": {
+  "name": "宝物庫（Vault）が中のアイテムを表示するとき",
+  "desc": "試練の間の宝物庫が、もらえるアイテムを中に表示するときに起きる。setDisplayItem() で表示を変えられる。"
+ },
+ "org.bukkit.event.command.UnknownCommandEvent": {
+  "name": "存在しないコマンドを実行したとき",
+  "desc": "プレイヤーなどが登録されていないコマンドを打ったときに起きる。message() で表示するエラーメッセージを変えられる。"
+ },
+ "org.bukkit.event.enchantment.EnchantItemEvent": {
+  "name": "エンチャントテーブルでエンチャントしたとき",
+  "desc": "getEnchantsToAdd() で付くエンチャント、setExpLevelCost() で必要レベルを変えられる。キャンセルするとエンチャントされない。"
+ },
+ "org.bukkit.event.enchantment.PrepareItemEnchantEvent": {
+  "name": "エンチャントテーブルにアイテムを置いたとき",
+  "desc": "エンチャントテーブルにアイテムを置いて、3 つの候補が計算されるときに起きる（何度も起きることがある）。getOffers() で候補を変えられる。"
+ },
+ "org.bukkit.event.entity.AreaEffectCloudApplyEvent": {
+  "name": "残留ポーションの雲が効果を与えるとき",
+  "desc": "残留ポーションの雲が中のエンティティに効果を与えるときに起きる。getAffectedEntities() で対象を変えられる。キャンセルすると効果を与えない。"
+ },
+ "org.bukkit.event.entity.ArrowBodyCountChangeEvent": {
+  "name": "体に刺さった矢の数が変わったとき",
+  "desc": "getNewAmount() で新しい数が分かり、変えることもできる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.BatToggleSleepEvent": {
+  "name": "コウモリが眠る・起きるとき",
+  "desc": "キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.CreatureSpawnEvent": {
+  "name": "モブがスポーンしたとき",
+  "desc": "自然発生・スポナー・スポーンエッグ・繁殖などでモブが現れるときに起きる。getSpawnReason() で理由が分かる。キャンセルすると現れない（スポーン制限によく使う）。"
+ },
+ "org.bukkit.event.entity.CreeperPowerEvent": {
+  "name": "クリーパーが帯電したとき",
+  "desc": "雷が落ちるなどしてクリーパーが帯電クリーパーになるときに起きる。getCause() で理由が分かる。キャンセルすると帯電しない。"
+ },
+ "org.bukkit.event.entity.EnderDragonChangePhaseEvent": {
+  "name": "エンダードラゴンの行動段階が変わったとき",
+  "desc": "旋回・突進・着地・炎を吐くなど、ドラゴンの行動パターンが変わるときに起きる。setNewPhase() で変えられる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityAirChangeEvent": {
+  "name": "エンティティの残りの空気が変わったとき",
+  "desc": "水中で息が減る・回復するときに起きる。setAmount() で量を変えられる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityBreakDoorEvent": {
+  "name": "モブがドアを壊すとき",
+  "desc": "ゾンビなどがドアを壊すときに起きる。キャンセルすると壊す処理が遅れる。"
+ },
+ "org.bukkit.event.entity.EntityBreedEvent": {
+  "name": "動物が繁殖したとき",
+  "desc": "2 匹の動物から子どもが生まれるときに起きる。getMother()/getFather() で親、getBreeder() で餌をあげた人、setExperience() で出る経験値を変えられる。キャンセルすると生まれない。"
+ },
+ "org.bukkit.event.entity.EntityChangeBlockEvent": {
+  "name": "エンティティがブロックを変えたとき",
+  "desc": "エンダーマンがブロックを持つ、羊が草を食べる、砂が落下するなど、エンティティがブロックを変えるときに起きる。getTo() で変化後の種類が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityCombustByBlockEvent": {
+  "name": "ブロックのせいでエンティティが燃えたとき",
+  "desc": "溶岩・火・マグマブロックなどで燃えるときに起きる。getCombuster() で原因のブロックが分かる。キャンセルすると燃えない。"
+ },
+ "org.bukkit.event.entity.EntityCombustByEntityEvent": {
+  "name": "エンティティのせいでエンティティが燃えたとき",
+  "desc": "火属性の剣や火の矢などで燃えるときに起きる。getCombuster() で原因が分かる。キャンセルすると燃えない。"
+ },
+ "org.bukkit.event.entity.EntityCombustEvent": {
+  "name": "エンティティが燃え始めたとき",
+  "desc": "日光・溶岩・火などでエンティティに火がつくときに起きる。setDuration() で燃える時間を変えられる。キャンセルすると燃えない。"
+ },
+ "org.bukkit.event.entity.EntityCreatePortalEvent": {
+  "name": "エンティティがポータルを作ったとき（旧）",
+  "desc": "非推奨。PortalCreateEvent を使う。"
+ },
+ "org.bukkit.event.entity.EntityDamageByBlockEvent": {
+  "name": "ブロックからダメージを受けたとき",
+  "desc": "サボテン・マグマ・ベリーの茂み・爆発などでダメージを受けるときに起きる。getDamager() でブロックが分かる。キャンセルするとダメージを受けない。"
+ },
+ "org.bukkit.event.entity.EntityDamageByEntityEvent": {
+  "name": "エンティティから攻撃されたとき",
+  "desc": "プレイヤー・モブ・矢などの攻撃でダメージを受けるときに起きる。getDamager() で攻撃した相手（矢なら矢）、getEntity() で受けた側が分かる。setDamage() で量を変えられる。キャンセルすると攻撃が無効になる（PvP 禁止などに使う）。"
+ },
+ "org.bukkit.event.entity.EntityDamageEvent": {
+  "name": "エンティティがダメージを受けたとき",
+  "desc": "理由を問わずエンティティがダメージを受けるときに起きる。getCause() で原因（落下・炎・攻撃など）、getDamage()/setDamage() でダメージ量、getFinalDamage() で防具適用後の量が分かる。キャンセルするとダメージを受けない。"
+ },
+ "org.bukkit.event.entity.EntityDeathEvent": {
+  "name": "生き物が死んだとき",
+  "desc": "プレイヤーやモブが死んだときに起きる。getDrops() で落とすアイテム、setDroppedExp() で経験値を変えられる。倒した相手は getEntity().getKiller()（プレイヤーの場合）や getDamageSource() で分かる。"
+ },
+ "org.bukkit.event.entity.EntityDismountEvent": {
+  "name": "エンティティが乗り物から降りたとき",
+  "desc": "getDismounted() で降りた乗り物が分かる。キャンセルすると降りない（できない場合もある）。"
+ },
+ "org.bukkit.event.entity.EntityDropItemEvent": {
+  "name": "エンティティがアイテムを落としたとき",
+  "desc": "ニワトリが卵を産む、羊毛を落とすなど、エンティティがアイテムを出すときに起きる。getItemDrop() で落ちたアイテムが分かる。キャンセルすると落とさない。"
+ },
+ "org.bukkit.event.entity.EntityEnterBlockEvent": {
+  "name": "エンティティがブロックに入ったとき",
+  "desc": "ミツバチが巣に入るなど、エンティティがブロックの中に入って格納されるときに起きる。キャンセルすると入らない。"
+ },
+ "org.bukkit.event.entity.EntityEnterLoveModeEvent": {
+  "name": "動物が繁殖モードになったとき",
+  "desc": "餌をもらってハートを出す状態になるときに起きる。getHumanEntity() で餌をあげた人、setTicksInLove() で続く時間を変えられる。キャンセルするとならない。"
+ },
+ "org.bukkit.event.entity.EntityExhaustionEvent": {
+  "name": "満腹度の消耗が増えたとき",
+  "desc": "走る・ジャンプする・攻撃するなどでプレイヤーの消耗度が増えるときに起きる。getExhaustionReason() で理由、setExhaustion() で量を変えられる。キャンセルすると消耗しない。"
+ },
+ "org.bukkit.event.entity.EntityExplodeEvent": {
+  "name": "エンティティが爆発したとき",
+  "desc": "クリーパー・TNT・ガストの火の玉などが爆発するときに起きる。blockList() で壊れるブロックを変えられ、setYield() で落ちる割合を変えられる。キャンセルすると爆発しない。"
+ },
+ "org.bukkit.event.entity.EntityInteractEvent": {
+  "name": "プレイヤー以外のエンティティがブロックに触れたとき",
+  "desc": "モブが感圧板を踏む、耕地を荒らすなどのときに起きる。getBlock() でブロックが分かる。キャンセルすると反応しない。"
+ },
+ "org.bukkit.event.entity.EntityKnockbackByEntityEvent": {
+  "name": "エンティティの攻撃でノックバックされたとき",
+  "desc": "getSourceEntity() でノックバックさせた相手が分かる。キャンセルするとノックバックしない。"
+ },
+ "org.bukkit.event.entity.EntityKnockbackEvent": {
+  "name": "生き物がノックバックを受けたとき（旧）",
+  "desc": "非推奨。io.papermc.paper.event.entity.EntityKnockbackEvent を使う。"
+ },
+ "org.bukkit.event.entity.EntityMountEvent": {
+  "name": "エンティティが乗り物に乗ったとき",
+  "desc": "馬・ボート・トロッコなどに乗るときに起きる。getMount() で乗る相手が分かる。キャンセルすると乗らない。"
+ },
+ "org.bukkit.event.entity.EntityPickupItemEvent": {
+  "name": "エンティティがアイテムを拾ったとき",
+  "desc": "プレイヤーやモブが地面のアイテムを拾うときに起きる。getEntity() で拾った者、getItem() でアイテム、getRemaining() で拾いきれなかった数が分かる。キャンセルすると拾わない。"
+ },
+ "org.bukkit.event.entity.EntityPlaceEvent": {
+  "name": "アイテムからエンティティを置いたとき",
+  "desc": "防具立て・ボート・トロッコ・エンドクリスタルなどをプレイヤーが置いたときに起きる。getPlayer() で置いた人が分かる。キャンセルすると置けない。"
+ },
+ "org.bukkit.event.entity.EntityPortalEnterEvent": {
+  "name": "エンティティがポータルに触れたとき",
+  "desc": "ネザーポータルやエンドポータルなどに触れている間、毎 tick 起きる。getPortalType() で種類が分かる。キャンセルするとその tick のポータル処理をしない。"
+ },
+ "org.bukkit.event.entity.EntityPortalEvent": {
+  "name": "プレイヤー以外がポータルで移動するとき",
+  "desc": "モブなどがポータルで別のディメンションへ移るときに起きる。setTo() で行き先を変えられる。キャンセルすると移動しない。"
+ },
+ "org.bukkit.event.entity.EntityPortalExitEvent": {
+  "name": "エンティティがポータルから出るとき",
+  "desc": "ポータルで移動した後、出口から出る直前に起きる。setAfter() で出たときの速度を変えられる。"
+ },
+ "org.bukkit.event.entity.EntityPoseChangeEvent": {
+  "name": "エンティティの姿勢が変わったとき",
+  "desc": "立つ・しゃがむ・泳ぐ・寝るなど姿勢が変わったときに起きる。getPose() で新しい姿勢が分かる。"
+ },
+ "org.bukkit.event.entity.EntityPotionEffectEvent": {
+  "name": "エンティティのポーション効果が変わったとき",
+  "desc": "効果が付く・変わる・消えるときに起きる。getAction() で追加・変更・削除、getCause() で原因、getNewEffect()/getOldEffect() で効果が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityRegainHealthEvent": {
+  "name": "エンティティの体力が回復したとき",
+  "desc": "満腹による自然回復・ポーション・再生効果などで回復するときに起きる。getRegainReason() で理由、setAmount() で量を変えられる。キャンセルすると回復しない。"
+ },
+ "org.bukkit.event.entity.EntityRemoveEvent": {
+  "name": "エンティティが取り除かれたとき",
+  "desc": "死亡・消滅・チャンクの読み込み解除など、エンティティが削除されるときに起きる。getCause() で理由が分かる。"
+ },
+ "org.bukkit.event.entity.EntityResurrectEvent": {
+  "name": "不死のトーテムで生き返るとき",
+  "desc": "死にかけたエンティティがトーテムで復活しようとするときに起きる。トーテムを持っていない場合はキャンセル状態で起きるので、キャンセルを解除すると生き返らせられる。"
+ },
+ "org.bukkit.event.entity.EntityShootBowEvent": {
+  "name": "弓・クロスボウを撃ったとき",
+  "desc": "プレイヤーやスケルトンが弓を撃つときに起きる。getProjectile() で矢、getForce() で引き具合、getBow() で弓が分かる。setConsumeItem() で矢を消費するか決められる。キャンセルすると撃たない。"
+ },
+ "org.bukkit.event.entity.EntitySpawnEvent": {
+  "name": "エンティティがワールドに現れたとき",
+  "desc": "モブ・アイテム・矢など、エンティティがスポーンするときに起きる。getLocation() で場所が分かる。キャンセルすると現れない。"
+ },
+ "org.bukkit.event.entity.EntitySpellCastEvent": {
+  "name": "エヴォーカーなどが魔法を使ったとき",
+  "desc": "getSpell() で魔法の種類が分かる。キャンセルすると使わない。"
+ },
+ "org.bukkit.event.entity.EntityTameEvent": {
+  "name": "動物が飼いならされたとき",
+  "desc": "オオカミ・ネコ・馬などが飼いならされるときに起きる。getOwner() で飼い主が分かる。キャンセルするとなつかない。"
+ },
+ "org.bukkit.event.entity.EntityTargetEvent": {
+  "name": "モブが攻撃対象を決めた・外したとき",
+  "desc": "getTarget() で対象、getReason() で理由が分かる。setTarget() で変えられる。キャンセルすると狙わない。"
+ },
+ "org.bukkit.event.entity.EntityTargetLivingEntityEvent": {
+  "name": "モブが生き物を狙ったとき",
+  "desc": "攻撃対象を生き物に定めたときに起きる。getTarget() で相手が分かる。キャンセルすると狙わない。"
+ },
+ "org.bukkit.event.entity.EntityTeleportEvent": {
+  "name": "プレイヤー以外がテレポートしたとき",
+  "desc": "エンダーマンやシュルカーのテレポート、コマンドなどで起きる。getFrom()/getTo() で前後の場所が分かる。キャンセルするとテレポートしない。"
+ },
+ "org.bukkit.event.entity.EntityToggleGlideEvent": {
+  "name": "エリトラで滑空を始めた・やめたとき",
+  "desc": "isGliding() で滑空を始めたかが分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityToggleSwimEvent": {
+  "name": "泳ぐ状態になった・やめたとき",
+  "desc": "isSwimming() で泳ぎ始めたかが分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityTransformEvent": {
+  "name": "エンティティが別のエンティティに変わるとき",
+  "desc": "ゾンビが溺死してドラウンドになる、村人がゾンビ化する、スライムが分裂するなどで起きる。getTransformReason() で理由、getTransformedEntity() で変化後が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.EntityUnleashEvent": {
+  "name": "リードが外れたとき",
+  "desc": "getReason() で理由（遠すぎる・プレイヤーが外したなど）が分かる。setDropLeash() でリードを落とすか決められる。"
+ },
+ "org.bukkit.event.entity.ExpBottleEvent": {
+  "name": "経験値ボトルが割れたとき",
+  "desc": "getExperience()/setExperience() で出る経験値を変えられる。setShowEffect() で演出を出すか決められる。"
+ },
+ "org.bukkit.event.entity.ExplosionPrimeEvent": {
+  "name": "エンティティが爆発しようとしたとき",
+  "desc": "クリーパーが膨らみ始める、TNT が点火されるなど、爆発することが決まったときに起きる。setRadius() で爆発の大きさ、setFire() で火が出るかを変えられる。キャンセルすると爆発しない。"
+ },
+ "org.bukkit.event.entity.FireworkExplodeEvent": {
+  "name": "花火が爆発したとき",
+  "desc": "キャンセルすると爆発しない（花火は消える）。"
+ },
+ "org.bukkit.event.entity.FoodLevelChangeEvent": {
+  "name": "満腹度が変わったとき",
+  "desc": "食べる・お腹が減るなどでプレイヤーの満腹度が変わるときに起きる。getFoodLevel()/setFoodLevel() で新しい値、getItem() で食べた物が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.HorseJumpEvent": {
+  "name": "馬がジャンプしたとき",
+  "desc": "getPower() でジャンプの強さが分かり、変えることもできる。キャンセルするとジャンプしない。"
+ },
+ "org.bukkit.event.entity.ItemDespawnEvent": {
+  "name": "落ちているアイテムが時間切れで消えるとき",
+  "desc": "地面に 5 分置かれたアイテムが消えるときに起きる。キャンセルすると消えずに残る。"
+ },
+ "org.bukkit.event.entity.ItemMergeEvent": {
+  "name": "落ちているアイテム同士がまとまるとき",
+  "desc": "近くの同じアイテムが 1 つにまとまるときに起きる。getTarget() でまとまる先が分かる。キャンセルするとまとまらない。"
+ },
+ "org.bukkit.event.entity.ItemSpawnEvent": {
+  "name": "アイテムが地面に出たとき",
+  "desc": "ブロックを壊す・捨てるなどで落ちたアイテムがワールドに現れるときに起きる。getEntity() でアイテムが分かる。キャンセルすると現れない。"
+ },
+ "org.bukkit.event.entity.LingeringPotionSplashEvent": {
+  "name": "残留ポーションが割れたとき",
+  "desc": "残留ポーションが割れて雲ができるときに起きる。getAreaEffectCloud() で雲が分かる。キャンセルすると雲ができない。"
+ },
+ "org.bukkit.event.entity.PigZapEvent": {
+  "name": "ブタに雷が落ちたとき",
+  "desc": "ブタがゾンビピグリンに変わるときに起きる。getLightning() で雷が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.PigZombieAngerEvent": {
+  "name": "ゾンビピグリンが怒ったとき",
+  "desc": "getTarget() で怒った相手、setNewAnger() で怒っている時間を変えられる。キャンセルすると怒らない。"
+ },
+ "org.bukkit.event.entity.PiglinBarterEvent": {
+  "name": "ピグリンと物々交換したとき",
+  "desc": "ピグリンが金を受け取って交換品を出すときに起きる。getInput() で渡した物、getOutcome() で出る物（変更可）が分かる。キャンセルすると交換しない。"
+ },
+ "org.bukkit.event.entity.PlayerDeathEvent": {
+  "name": "プレイヤーが死んだとき",
+  "desc": "deathMessage() で死亡メッセージ、getDrops() で落とすアイテム、setKeepInventory()・setKeepLevel() で持ち物やレベルを残すかを変えられる。getEntity().getKiller() で倒したプレイヤーが分かる。"
+ },
+ "org.bukkit.event.entity.PlayerLeashEntityEvent": {
+  "name": "プレイヤーがリードでつないだとき",
+  "desc": "getEntity() でつないだ相手、getPlayer() でプレイヤーが分かる。キャンセルするとつながらない。"
+ },
+ "org.bukkit.event.entity.PotionSplashEvent": {
+  "name": "スプラッシュポーションが割れたとき",
+  "desc": "getAffectedEntities() で効果を受けるエンティティ、setIntensity() で効き具合を変えられる。キャンセルすると効果がない。"
+ },
+ "org.bukkit.event.entity.ProjectileHitEvent": {
+  "name": "飛び道具が何かに当たったとき",
+  "desc": "矢・雪玉・トライデントなどがブロックやエンティティに当たったときに起きる。getHitEntity()/getHitBlock() で当たった相手、getEntity().getShooter() で撃った者が分かる。キャンセルすると当たらなかったことになる。"
+ },
+ "org.bukkit.event.entity.ProjectileLaunchEvent": {
+  "name": "飛び道具が発射されたとき",
+  "desc": "矢・雪玉・卵・エンダーパール・トライデントなどが撃たれるときに起きる。getEntity() で飛び道具、getEntity().getShooter() で撃った者が分かる。キャンセルすると撃たない。"
+ },
+ "org.bukkit.event.entity.SheepDyeWoolEvent": {
+  "name": "羊の毛を染めたとき",
+  "desc": "getColor()/setColor() で色を変えられる。getPlayer() で染めた人が分かる。キャンセルすると染まらない。"
+ },
+ "org.bukkit.event.entity.SheepRegrowWoolEvent": {
+  "name": "羊の毛が生えたとき",
+  "desc": "刈った羊が草を食べて毛が元に戻るときに起きる。キャンセルすると生えない。"
+ },
+ "org.bukkit.event.entity.SlimeSplitEvent": {
+  "name": "スライムが分裂したとき",
+  "desc": "倒されたスライム・マグマキューブが小さく分かれるときに起きる。setCount() で数を変えられる。キャンセルすると分裂しない。"
+ },
+ "org.bukkit.event.entity.SpawnerSpawnEvent": {
+  "name": "スポナーからエンティティが出たとき",
+  "desc": "getSpawner() でスポナー、getEntity() で出たエンティティが分かる。キャンセルすると出ない。"
+ },
+ "org.bukkit.event.entity.StriderTemperatureChangeEvent": {
+  "name": "ストライダーの寒さが変わったとき",
+  "desc": "ストライダーが溶岩から出る・入るなどで寒がる状態が変わるときに起きる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.TrialSpawnerSpawnEvent": {
+  "name": "トライアルスポナーからエンティティが出たとき",
+  "desc": "getTrialSpawner() でトライアルスポナー、getEntity() で出たエンティティが分かる。キャンセルすると出ない。"
+ },
+ "org.bukkit.event.entity.VillagerAcquireTradeEvent": {
+  "name": "村人が新しい取引を覚えたとき",
+  "desc": "村人のレベルが上がるなどで新しい取引が増えるときに起きる。setRecipe() で取引内容を変えられる。キャンセルすると覚えない。"
+ },
+ "org.bukkit.event.entity.VillagerCareerChangeEvent": {
+  "name": "村人の職業が変わったとき",
+  "desc": "職業ブロックを見つける・失うなどで職業が変わるときに起きる。getProfession() で新しい職業、getReason() で理由が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.entity.VillagerReplenishTradeEvent": {
+  "name": "村人が取引を補充したとき",
+  "desc": "使い切った取引が仕事場で補充されるときに起きる。キャンセルすると補充されない。"
+ },
+ "org.bukkit.event.hanging.HangingBreakByEntityEvent": {
+  "name": "額縁・絵がエンティティに壊されたとき",
+  "desc": "getRemover() で壊したエンティティ（プレイヤーなど）が分かる。キャンセルすると壊れない。"
+ },
+ "org.bukkit.event.hanging.HangingBreakEvent": {
+  "name": "額縁・絵が壊れたとき",
+  "desc": "壁に掛けた額縁・絵などが外れるときに起きる。getCause() で原因が分かる。キャンセルすると壊れない。"
+ },
+ "org.bukkit.event.hanging.HangingPlaceEvent": {
+  "name": "額縁・絵を置いたとき",
+  "desc": "getPlayer() で置いた人、getBlock() で掛けたブロックが分かる。キャンセルすると置けない。"
+ },
+ "org.bukkit.event.inventory.BrewEvent": {
+  "name": "醸造台でポーションができたとき",
+  "desc": "getResults() でできるポーションを変えられる。キャンセルするとできない。"
+ },
+ "org.bukkit.event.inventory.BrewingStandFuelEvent": {
+  "name": "醸造台に燃料（ブレイズパウダー）を入れたとき",
+  "desc": "setFuelPower() で燃料の量、setConsuming() で消費するかを変えられる。キャンセルすると燃料にならない。"
+ },
+ "org.bukkit.event.inventory.CraftItemEvent": {
+  "name": "作業台でアイテムを作ったとき",
+  "desc": "完成品を取り出したときに起きる。getRecipe() でレシピ、getWhoClicked() で作った人、getCurrentItem() で完成品が分かる。キャンセルすると作れない。"
+ },
+ "org.bukkit.event.inventory.FurnaceBurnEvent": {
+  "name": "かまどで燃料が燃え始めたとき",
+  "desc": "かまど・燻製器・溶鉱炉で燃料を使うときに起きる。setBurnTime() で燃える時間を変えられる。キャンセルすると燃えない。"
+ },
+ "org.bukkit.event.inventory.FurnaceExtractEvent": {
+  "name": "かまどから焼けたアイテムを取り出したとき",
+  "desc": "かまど・燻製器・溶鉱炉から取り出したときに起きる。getItemType() で種類、getItemAmount() で数、setExpToDrop() で経験値を変えられる。"
+ },
+ "org.bukkit.event.inventory.FurnaceSmeltEvent": {
+  "name": "かまどでアイテムが焼けたとき",
+  "desc": "かまど・燻製器・溶鉱炉で焼き終わるときに起きる。getSource() で材料、setResult() で完成品を変えられる。キャンセルすると焼けない。"
+ },
+ "org.bukkit.event.inventory.FurnaceStartSmeltEvent": {
+  "name": "かまどが焼き始めたとき",
+  "desc": "setTotalCookTime() で焼ける時間を変えられる。"
+ },
+ "org.bukkit.event.inventory.HopperInventorySearchEvent": {
+  "name": "ホッパーが入れ物を探すとき",
+  "desc": "ホッパーが吸い込む元・送り先の入れ物を探すたびに起きる。setInventory() で使う入れ物を変えられる。"
+ },
+ "org.bukkit.event.inventory.InventoryClickEvent": {
+  "name": "インベントリをクリックしたとき",
+  "desc": "プレイヤーがチェストや自分の持ち物などの画面でクリックしたときに起きる。getSlot()/getRawSlot() で場所、getCurrentItem() でクリックしたアイテム、getClick() でクリックの種類が分かる。キャンセルするとアイテムが動かない（自作のメニュー画面に使う）。"
+ },
+ "org.bukkit.event.inventory.InventoryCloseEvent": {
+  "name": "インベントリを閉じたとき",
+  "desc": "プレイヤーがチェストなどの画面を閉じたときに起きる。getInventory() で閉じた画面、getReason() で理由が分かる。"
+ },
+ "org.bukkit.event.inventory.InventoryCreativeEvent": {
+  "name": "クリエイティブ画面でアイテムを操作したとき",
+  "desc": "クリエイティブモードで持ち物のアイテムを置く・取る・捨てるときに起きる。setCursor() で手に持つアイテムを変えられる。キャンセルすると操作が無効になる。"
+ },
+ "org.bukkit.event.inventory.InventoryDragEvent": {
+  "name": "インベントリでアイテムをドラッグしたとき",
+  "desc": "カーソルのアイテムを複数の枠に配るドラッグ操作をしたときに起きる。getRawSlots() で配った枠が分かる。キャンセルすると配られない。"
+ },
+ "org.bukkit.event.inventory.InventoryEvent": {
+  "name": "インベントリ関連のイベント（土台）",
+  "desc": "インベントリに関するイベントの共通の土台。getInventory() と getViewers() が使える。"
+ },
+ "org.bukkit.event.inventory.InventoryMoveItemEvent": {
+  "name": "ホッパーなどがアイテムを移したとき",
+  "desc": "ホッパー・ドロッパーなどが入れ物から入れ物へアイテムを動かすときに起きる。getSource()/getDestination() で元と先、setItem() で動かすアイテムを変えられる。キャンセルすると動かない。"
+ },
+ "org.bukkit.event.inventory.InventoryOpenEvent": {
+  "name": "インベントリを開いたとき",
+  "desc": "プレイヤーがチェストや作業台などの画面を開くときに起きる。getInventory() で開く画面が分かる。キャンセルすると開かない。"
+ },
+ "org.bukkit.event.inventory.InventoryPickupItemEvent": {
+  "name": "ホッパーが落ちているアイテムを吸い込んだとき",
+  "desc": "ホッパーやホッパー付きトロッコが地面のアイテムを吸い込むときに起きる。キャンセルすると吸わない。"
+ },
+ "org.bukkit.event.inventory.PrepareAnvilEvent": {
+  "name": "金床にアイテムを置いたとき",
+  "desc": "修理・名前変更・エンチャントの合成で結果が計算されるときに起きる。getView().setRepairCost() で必要レベル、setResult() で結果を変えられる。"
+ },
+ "org.bukkit.event.inventory.PrepareGrindstoneEvent": {
+  "name": "砥石にアイテムを置いたとき",
+  "desc": "修理やエンチャント外しの結果が計算されるときに起きる。setResult() で結果を変えられる。"
+ },
+ "org.bukkit.event.inventory.PrepareInventoryResultEvent": {
+  "name": "結果の枠が計算されたとき（旧）",
+  "desc": "非推奨。アイテムを置いて結果の枠が計算されたときに起きる。"
+ },
+ "org.bukkit.event.inventory.PrepareItemCraftEvent": {
+  "name": "作業台に材料を置いたとき",
+  "desc": "材料を置いて完成品が計算されるたびに起きる。getRecipe() でレシピ、getInventory().setResult() で完成品を変えられる。"
+ },
+ "org.bukkit.event.inventory.PrepareSmithingEvent": {
+  "name": "鍛冶台にアイテムを置いたとき",
+  "desc": "アップグレードや装飾の結果が計算されるときに起きる。setResult() で結果を変えられる。"
+ },
+ "org.bukkit.event.inventory.SmithItemEvent": {
+  "name": "鍛冶台でアイテムを作ったとき",
+  "desc": "鍛冶台の完成品を取り出したときに起きる。キャンセルすると作れない。"
+ },
+ "org.bukkit.event.inventory.TradeSelectEvent": {
+  "name": "村人の取引一覧で取引を選んだとき",
+  "desc": "getMerchant() で商人、getIndex() で選んだ取引が分かる。キャンセルすると選べない。"
+ },
+ "org.bukkit.event.player.AsyncPlayerChatEvent": {
+  "name": "チャットを送ったとき（旧）",
+  "desc": "非推奨。io.papermc.paper.event.player.AsyncChatEvent を使う。"
+ },
+ "org.bukkit.event.player.AsyncPlayerChatPreviewEvent": {
+  "name": "チャットのプレビュー（旧）",
+  "desc": "非推奨。今は使われていない。"
+ },
+ "org.bukkit.event.player.AsyncPlayerPreLoginEvent": {
+  "name": "ログイン前の確認（非同期）",
+  "desc": "プレイヤーがサーバーに入る前、名前と UUID が分かった段階で起きる（非同期）。データベースの読み込みや BAN 判定に使う。disallow() で参加を拒否できる。"
+ },
+ "org.bukkit.event.player.PlayerAdvancementDoneEvent": {
+  "name": "進捗を達成したとき",
+  "desc": "getAdvancement() で進捗、message() で全体に流れるメッセージを変えられる。"
+ },
+ "org.bukkit.event.player.PlayerAnimationEvent": {
+  "name": "プレイヤーが腕を振ったとき（旧）",
+  "desc": "非推奨。PlayerArmSwingEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerArmorStandManipulateEvent": {
+  "name": "防具立てのアイテムを付け外ししたとき",
+  "desc": "getPlayerItem() でプレイヤーの手のアイテム、getArmorStandItem() で防具立てのアイテム、getSlot() で部位が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.player.PlayerAttemptPickupItemEvent": {
+  "name": "プレイヤーがアイテムを拾おうとしたとき",
+  "desc": "インベントリが満杯でも、拾おうと近づいたときに起きる。setFlyAtPlayer() で吸い寄せる動きを出すか決められる。キャンセルすると拾わない。"
+ },
+ "org.bukkit.event.player.PlayerBedEnterEvent": {
+  "name": "ベッドに入ろうとしたとき",
+  "desc": "getBed() でベッド、getBedEnterResult() で入れるか（昼間・モンスターがいるなど）が分かる。setUseBed() で結果を変えられる。キャンセルすると入らない。"
+ },
+ "org.bukkit.event.player.PlayerBedLeaveEvent": {
+  "name": "ベッドから出たとき",
+  "desc": "setSpawnLocation() でリスポーン地点を設定するか決められる。キャンセルすると出られない。"
+ },
+ "org.bukkit.event.player.PlayerBucketEmptyEvent": {
+  "name": "バケツの中身を置いたとき",
+  "desc": "水・溶岩・粉雪などを置くときに起きる。getBlock() で置く場所、getBucket() でバケツの種類が分かる。キャンセルすると置けない。"
+ },
+ "org.bukkit.event.player.PlayerBucketEntityEvent": {
+  "name": "バケツで生き物をすくったとき",
+  "desc": "魚・ウーパールーパー・オタマジャクシなどをバケツに入れるときに起きる。getEntity() で生き物、getEntityBucket() でできるバケツが分かる。キャンセルするとすくえない。"
+ },
+ "org.bukkit.event.player.PlayerBucketFillEvent": {
+  "name": "バケツで液体などをすくったとき",
+  "desc": "水・溶岩・牛乳・粉雪などをすくうときに起きる。setItemStack() でできるバケツを変えられる。キャンセルするとすくえない。"
+ },
+ "org.bukkit.event.player.PlayerBucketFishEvent": {
+  "name": "バケツで魚をすくったとき（旧）",
+  "desc": "非推奨。PlayerBucketEntityEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerChangedMainHandEvent": {
+  "name": "利き手の設定を変えたとき",
+  "desc": "getMainHand() で新しい利き手が分かる。"
+ },
+ "org.bukkit.event.player.PlayerChangedWorldEvent": {
+  "name": "プレイヤーが別のワールドに移ったとき",
+  "desc": "ポータルやテレポートで別のワールドに着いた後に起きる。getFrom() で元のワールドが分かる。"
+ },
+ "org.bukkit.event.player.PlayerChannelEvent": {
+  "name": "プラグインチャンネルの登録・解除（土台）",
+  "desc": "プレイヤーのクライアントがプラグイン用通信チャンネルを登録・解除したときの共通の土台。getChannel() で名前が分かる。"
+ },
+ "org.bukkit.event.player.PlayerChatEvent": {
+  "name": "チャット（同期・旧）",
+  "desc": "非推奨。AsyncChatEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerChatTabCompleteEvent": {
+  "name": "チャットの Tab 補完（旧）",
+  "desc": "非推奨。今は使われていない。"
+ },
+ "org.bukkit.event.player.PlayerCommandPreprocessEvent": {
+  "name": "プレイヤーがコマンドを打ったとき",
+  "desc": "コマンドが実行される前に起きる。getMessage() で入力全体（/ 付き）が分かり、setMessage() で書き換えられる。キャンセルするとコマンドが実行されない。"
+ },
+ "org.bukkit.event.player.PlayerCommandSendEvent": {
+  "name": "使えるコマンド一覧を送るとき",
+  "desc": "参加時などに、使えるコマンドの一覧をプレイヤーに送るときに起きる。getCommands() から取り除くと補完に出なくなる。"
+ },
+ "org.bukkit.event.player.PlayerDropItemEvent": {
+  "name": "プレイヤーがアイテムを捨てたとき",
+  "desc": "Q キーやインベントリの外へのドラッグで捨てたときに起きる。getItemDrop() で落ちたアイテムが分かる。キャンセルすると捨てられない。"
+ },
+ "org.bukkit.event.player.PlayerEditBookEvent": {
+  "name": "本と羽根ペンを編集・署名したとき",
+  "desc": "getNewBookMeta() で新しい内容、isSigning() で署名したかが分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.player.PlayerEggThrowEvent": {
+  "name": "投げた卵が割れたとき",
+  "desc": "setHatching()・setNumHatches()・setHatchingType() で、何が何匹生まれるかを変えられる。"
+ },
+ "org.bukkit.event.player.PlayerExpChangeEvent": {
+  "name": "プレイヤーの経験値が自然に増えたとき",
+  "desc": "経験値オーブを拾ったときなどに起きる。getAmount()/setAmount() で増える量を変えられる。"
+ },
+ "org.bukkit.event.player.PlayerExpCooldownChangeEvent": {
+  "name": "経験値を拾う間隔のクールダウンが変わったとき",
+  "desc": "setNewCooldown() で変えられる。"
+ },
+ "org.bukkit.event.player.PlayerFishEvent": {
+  "name": "釣りをしたとき",
+  "desc": "竿を投げる・魚が釣れる・エンティティを引っかける・竿を戻すなどで起きる。getState() で状態、getCaught() で釣れたもの、setExpToDrop() で経験値が分かる・変えられる。キャンセルするとその動作をしない。"
+ },
+ "org.bukkit.event.player.PlayerGameModeChangeEvent": {
+  "name": "ゲームモードが変わったとき",
+  "desc": "getNewGameMode() で新しいモード、getCause() で原因が分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.player.PlayerHarvestBlockEvent": {
+  "name": "ブロックから収穫したとき",
+  "desc": "スイートベリーや洞窟のツタなどを右クリックで収穫したときに起きる。getItemsHarvested() で取れるアイテムを変えられる。キャンセルすると収穫できない。"
+ },
+ "org.bukkit.event.player.PlayerHideEntityEvent": {
+  "name": "プレイヤーからエンティティが隠されたとき",
+  "desc": "プラグインなどで、あるエンティティがプレイヤーから見えなくされたときに起きる。"
+ },
+ "org.bukkit.event.player.PlayerInputEvent": {
+  "name": "プレイヤーの操作入力が変わったとき",
+  "desc": "前後左右・ジャンプ・しゃがみ・ダッシュのキー入力が変わったときに起きる。getInput() で押しているキーが分かる。"
+ },
+ "org.bukkit.event.player.PlayerInteractAtEntityEvent": {
+  "name": "エンティティの特定の場所を右クリックしたとき",
+  "desc": "主に防具立て用。右クリックした位置 getClickedPosition() も分かる。キャンセルすると操作しない。"
+ },
+ "org.bukkit.event.player.PlayerInteractEntityEvent": {
+  "name": "エンティティを右クリックしたとき",
+  "desc": "村人や動物などを右クリックしたときに起きる。getRightClicked() で相手、getHand() でどちらの手かが分かる（両手で 2 回起きることがある）。キャンセルすると操作しない。"
+ },
+ "org.bukkit.event.player.PlayerInteractEvent": {
+  "name": "ブロックや空中をクリックしたとき",
+  "desc": "左右のクリックでブロックや空中を触ったときに起きる。getAction() で種類（右クリック・左クリック・踏む）、getClickedBlock() でブロック、getItem() で手のアイテム、getHand() で手が分かる。両手で 2 回起きることがある。キャンセルすると使用・設置などが起きない。"
+ },
+ "org.bukkit.event.player.PlayerItemBreakEvent": {
+  "name": "道具が壊れたとき",
+  "desc": "プレイヤーの道具・防具が耐久値 0 になって壊れたときに起きる。getBrokenItem() で壊れたアイテムが分かる。"
+ },
+ "org.bukkit.event.player.PlayerItemConsumeEvent": {
+  "name": "食べ物・ポーションを飲食し終えたとき",
+  "desc": "食べ終わる・飲み終わる瞬間に起きる。getItem() で食べた物、setReplacement() で残る物（空き瓶など）を変えられる。キャンセルすると食べない。"
+ },
+ "org.bukkit.event.player.PlayerItemDamageEvent": {
+  "name": "プレイヤーの道具の耐久値が減るとき",
+  "desc": "使ったことで道具・防具が傷むときに起きる。setDamage() で減る量を変えられる。キャンセルすると減らない。"
+ },
+ "org.bukkit.event.player.PlayerItemHeldEvent": {
+  "name": "持つアイテムを持ち替えたとき",
+  "desc": "ホットバーの選択を変えたときに起きる。getPreviousSlot()/getNewSlot() で前後の枠が分かる。キャンセルすると持ち替えない。"
+ },
+ "org.bukkit.event.player.PlayerItemMendEvent": {
+  "name": "修繕のエンチャントで道具が直ったとき",
+  "desc": "経験値オーブで修繕が効くときに起きる。setRepairAmount() で直る量を変えられる。キャンセルすると直らない。"
+ },
+ "org.bukkit.event.player.PlayerJoinEvent": {
+  "name": "プレイヤーが参加したとき",
+  "desc": "プレイヤーがサーバーに入り、ワールドに出現したときに起きる。getPlayer() でプレイヤー、joinMessage() で全体に流れる参加メッセージを変えられる（null で非表示）。ようこそメッセージや初期アイテムの配布に使う。"
+ },
+ "org.bukkit.event.player.PlayerKickEvent": {
+  "name": "プレイヤーがキックされるとき",
+  "desc": "reason() で理由、leaveMessage() で退出メッセージを変えられる。キャンセルするとキックされない。"
+ },
+ "org.bukkit.event.player.PlayerLevelChangeEvent": {
+  "name": "経験値レベルが変わったとき",
+  "desc": "getOldLevel()/getNewLevel() で前後のレベルが分かる。"
+ },
+ "org.bukkit.event.player.PlayerLinksSendEvent": {
+  "name": "サーバーリンクを送るとき",
+  "desc": "メニュー画面に表示するサーバーのリンク一覧を送るときに起きる。getLinks() で追加・変更できる。"
+ },
+ "org.bukkit.event.player.PlayerLocaleChangeEvent": {
+  "name": "言語設定を変えたとき",
+  "desc": "getLocale() で新しい言語（例：ja_jp）が分かる。"
+ },
+ "org.bukkit.event.player.PlayerLoginEvent": {
+  "name": "ログインするとき（旧）",
+  "desc": "非推奨。AsyncPlayerPreLoginEvent か PlayerConnectionValidateLoginEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerMoveEvent": {
+  "name": "プレイヤーが動いたとき",
+  "desc": "歩く・向きを変えるなどで位置や視点が変わるたびに起きる。getFrom()/getTo() で前後の位置が分かる。キャンセルすると元の位置に戻される。非常に多く起きるので重い処理は避ける。"
+ },
+ "org.bukkit.event.player.PlayerPickupArrowEvent": {
+  "name": "プレイヤーが矢を拾ったとき",
+  "desc": "地面に刺さった矢やトライデントを拾うときに起きる。getArrow() で矢が分かる。キャンセルすると拾わない。"
+ },
+ "org.bukkit.event.player.PlayerPickupItemEvent": {
+  "name": "プレイヤーがアイテムを拾ったとき（旧）",
+  "desc": "非推奨。EntityPickupItemEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerPortalEvent": {
+  "name": "プレイヤーがポータルで移動するとき",
+  "desc": "ネザー・エンドのポータルで別のディメンションへ移るときに起きる。setTo() で行き先を変えられる。キャンセルすると移動しない。"
+ },
+ "org.bukkit.event.player.PlayerPreLoginEvent": {
+  "name": "ログイン前（旧）",
+  "desc": "非推奨。AsyncPlayerPreLoginEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerQuitEvent": {
+  "name": "プレイヤーが退出したとき",
+  "desc": "プレイヤーがサーバーから抜けたときに起きる。quitMessage() で退出メッセージを変えられる。getReason() で理由（切断・キック・タイムアウトなど）が分かる。データの保存に使う。"
+ },
+ "org.bukkit.event.player.PlayerRecipeBookClickEvent": {
+  "name": "レシピ本のレシピをクリックしたとき（旧）",
+  "desc": "非推奨。com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent": {
+  "name": "レシピ本の設定を変えたとき",
+  "desc": "「作れるものだけ表示」などの設定を変えたときに起きる。"
+ },
+ "org.bukkit.event.player.PlayerRecipeDiscoverEvent": {
+  "name": "新しいレシピを解放したとき",
+  "desc": "getRecipe() でレシピのキーが分かる。キャンセルすると解放されない。"
+ },
+ "org.bukkit.event.player.PlayerRegisterChannelEvent": {
+  "name": "プラグインチャンネルを登録したとき",
+  "desc": "プレイヤーのクライアントがプラグイン用の通信チャンネルを登録した直後に起きる。getChannel() で名前が分かる。"
+ },
+ "org.bukkit.event.player.PlayerResourcePackStatusEvent": {
+  "name": "リソースパックの状態が届いたとき",
+  "desc": "プレイヤーがリソースパックを受け入れた・断った・読み込み完了・失敗したときに起きる。getStatus() で状態が分かる。"
+ },
+ "org.bukkit.event.player.PlayerRespawnEvent": {
+  "name": "プレイヤーがリスポーンするとき",
+  "desc": "死んだ後やエンドから戻るときに起きる。getRespawnLocation()/setRespawnLocation() で出現位置を変えられる。isBedSpawn() でベッドから復活か分かる。"
+ },
+ "org.bukkit.event.player.PlayerRiptideEvent": {
+  "name": "激流で飛び出したとき",
+  "desc": "激流のトライデントで飛んだときに起きる。getItem() でトライデントが分かる。"
+ },
+ "org.bukkit.event.player.PlayerShearEntityEvent": {
+  "name": "プレイヤーがハサミで刈ったとき",
+  "desc": "羊・ムーシュルーム・スノーゴーレムなどをハサミで刈るときに起きる。setDrops() で落ちるアイテムを変えられる。キャンセルすると刈れない。"
+ },
+ "org.bukkit.event.player.PlayerShowEntityEvent": {
+  "name": "隠されていたエンティティが見えるようになったとき",
+  "desc": "プラグインなどで、隠していたエンティティを再びプレイヤーに見せたときに起きる。"
+ },
+ "org.bukkit.event.player.PlayerSignOpenEvent": {
+  "name": "看板の編集画面を開いたとき（旧）",
+  "desc": "非推奨。io.papermc.paper.event.player.PlayerOpenSignEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerSpawnChangeEvent": {
+  "name": "リスポーン地点が変わったとき（旧）",
+  "desc": "非推奨。PlayerSetSpawnEvent を使う。"
+ },
+ "org.bukkit.event.player.PlayerStatisticIncrementEvent": {
+  "name": "統計の値が増えたとき",
+  "desc": "歩いた距離・倒した数・ジャンプ回数などの統計が増えるときに起きる。getStatistic() で種類、getNewValue() で新しい値が分かる。キャンセルすると増えない。"
+ },
+ "org.bukkit.event.player.PlayerSwapHandItemsEvent": {
+  "name": "両手のアイテムを入れ替えたとき",
+  "desc": "F キーで利き手とオフハンドのアイテムを入れ替えたときに起きる。setMainHandItem()/setOffHandItem() で変えられる。キャンセルすると入れ替わらない。"
+ },
+ "org.bukkit.event.player.PlayerTakeLecternBookEvent": {
+  "name": "書見台から本を取ったとき",
+  "desc": "getBook() で本が分かる。キャンセルすると取れない。"
+ },
+ "org.bukkit.event.player.PlayerTeleportEvent": {
+  "name": "プレイヤーがテレポートしたとき",
+  "desc": "コマンド・エンダーパール・ポータルなどで位置が移るときに起きる。getFrom()/getTo() で前後の場所、getCause() で原因が分かる。setTo() で行き先を変えられる。キャンセルするとテレポートしない。"
+ },
+ "org.bukkit.event.player.PlayerToggleFlightEvent": {
+  "name": "飛行を始めた・やめたとき",
+  "desc": "クリエイティブなどで空を飛ぶ・降りるときに起きる。isFlying() で飛び始めたか分かる。キャンセルすると変わらない（二段ジャンプの実装によく使う）。"
+ },
+ "org.bukkit.event.player.PlayerToggleSneakEvent": {
+  "name": "しゃがんだ・立ち上がったとき",
+  "desc": "isSneaking() でしゃがんだか分かる。キャンセルすると周りからは変わって見えない。"
+ },
+ "org.bukkit.event.player.PlayerToggleSprintEvent": {
+  "name": "ダッシュを始めた・やめたとき",
+  "desc": "isSprinting() でダッシュし始めたか分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.player.PlayerUnleashEntityEvent": {
+  "name": "プレイヤーがリードを外したとき",
+  "desc": "getPlayer() で外した人、getEntity() で相手が分かる。キャンセルすると外れない。"
+ },
+ "org.bukkit.event.player.PlayerUnregisterChannelEvent": {
+  "name": "プラグインチャンネルを解除したとき",
+  "desc": "プレイヤーのクライアントがプラグイン用の通信チャンネルを解除した直後に起きる。"
+ },
+ "org.bukkit.event.player.PlayerVelocityEvent": {
+  "name": "プレイヤーの速度が変えられたとき",
+  "desc": "ノックバックやプラグインでプレイヤーの勢いが変わるときに起きる。setVelocity() で変えられる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.raid.RaidFinishEvent": {
+  "name": "襲撃に勝利したとき",
+  "desc": "村の襲撃をプレイヤーが撃退したときに起きる。getWinners() で勝ったプレイヤーが分かる。"
+ },
+ "org.bukkit.event.raid.RaidSpawnWaveEvent": {
+  "name": "襲撃の次の波が来たとき",
+  "desc": "getRaiders() で現れた襲撃者、getPatrolLeader() でリーダーが分かる。"
+ },
+ "org.bukkit.event.raid.RaidStopEvent": {
+  "name": "襲撃が終わったとき",
+  "desc": "勝敗・タイムアウト・平和モードなど理由を問わず襲撃が止まったときに起きる。getReason() で理由が分かる。"
+ },
+ "org.bukkit.event.raid.RaidTriggerEvent": {
+  "name": "襲撃が始まるとき",
+  "desc": "不吉な予感の効果を持つプレイヤーが村に入るなどで襲撃が始まるときに起きる。getPlayer() で原因のプレイヤーが分かる。キャンセルすると始まらない。"
+ },
+ "org.bukkit.event.server.BroadcastMessageEvent": {
+  "name": "全体メッセージを送るとき",
+  "desc": "Server.broadcast() などで全員にメッセージを流すときに起きる。message() で内容を変えられ、getRecipients() で受け取る人を変えられる。キャンセルすると送られない。"
+ },
+ "org.bukkit.event.server.MapInitializeEvent": {
+  "name": "地図が初めて作られたとき",
+  "desc": "getMap() で地図の情報（MapView）が分かり、描画の設定ができる。"
+ },
+ "org.bukkit.event.server.PluginDisableEvent": {
+  "name": "プラグインが無効になったとき",
+  "desc": "getPlugin() で無効になったプラグインが分かる。"
+ },
+ "org.bukkit.event.server.PluginEnableEvent": {
+  "name": "プラグインが有効になったとき",
+  "desc": "getPlugin() で有効になったプラグインが分かる。他のプラグインとの連携開始に使う。"
+ },
+ "org.bukkit.event.server.RemoteServerCommandEvent": {
+  "name": "RCON でコマンドを受け取ったとき",
+  "desc": "リモートコンソール（RCON）からコマンドが送られたときに起きる。setCommand() で書き換えられる。キャンセルすると実行されない。"
+ },
+ "org.bukkit.event.server.ServerCommandEvent": {
+  "name": "コンソールなどがコマンドを打ったとき",
+  "desc": "プレイヤー以外（コンソール・コマンドブロックなど）がコマンドを実行するときに起きる。getCommand() で内容（/ なし）が分かる。キャンセルすると実行されない。"
+ },
+ "org.bukkit.event.server.ServerListPingEvent": {
+  "name": "サーバー一覧で情報を返すとき",
+  "desc": "マルチプレイ画面の表示情報を返すときに起きる。motd() で説明文、setMaxPlayers() で最大人数を変えられる。細かく変えるなら PaperServerListPingEvent を使う。"
+ },
+ "org.bukkit.event.server.ServerLoadEvent": {
+  "name": "サーバーの起動・リロードが終わったとき",
+  "desc": "getType() で起動かリロードかが分かる。全ワールドが読み込まれた後に何かしたいときに使う。"
+ },
+ "org.bukkit.event.server.ServiceRegisterEvent": {
+  "name": "サービスが登録されたとき",
+  "desc": "プラグイン間で使うサービス（経済など）が登録されたときに起きる。getProvider() で登録内容が分かる。"
+ },
+ "org.bukkit.event.server.ServiceUnregisterEvent": {
+  "name": "サービスの登録が解除されたとき",
+  "desc": "getProvider() で解除されたサービスが分かる。"
+ },
+ "org.bukkit.event.server.TabCompleteEvent": {
+  "name": "Tab 補完をするとき",
+  "desc": "プレイヤーやコンソールがコマンドを Tab で補完しようとしたときに起きる。getBuffer() で入力中の文字、setCompletions() で候補を変えられる。キャンセルすると候補が出ない。"
+ },
+ "org.bukkit.event.vehicle.VehicleBlockCollisionEvent": {
+  "name": "乗り物がブロックにぶつかったとき",
+  "desc": "ボート・トロッコがブロックに衝突したときに起きる。getBlock() でブロック、getVelocity() でぶつかる前の速度が分かる。"
+ },
+ "org.bukkit.event.vehicle.VehicleCollisionEvent": {
+  "name": "乗り物がぶつかったとき（土台）",
+  "desc": "乗り物の衝突イベントの共通の土台。"
+ },
+ "org.bukkit.event.vehicle.VehicleCreateEvent": {
+  "name": "乗り物が作られたとき",
+  "desc": "ボート・トロッコが置かれるなどして作られたときに起きる。キャンセルすると作られない。"
+ },
+ "org.bukkit.event.vehicle.VehicleDamageEvent": {
+  "name": "乗り物がダメージを受けたとき",
+  "desc": "getAttacker() で攻撃した相手、setDamage() で量を変えられる。キャンセルするとダメージを受けない。"
+ },
+ "org.bukkit.event.vehicle.VehicleDestroyEvent": {
+  "name": "乗り物が壊されたとき",
+  "desc": "プレイヤーや環境によってボート・トロッコが壊れるときに起きる。getAttacker() で壊した相手が分かる。キャンセルすると壊れない。"
+ },
+ "org.bukkit.event.vehicle.VehicleEnterEvent": {
+  "name": "エンティティが乗り物に乗ったとき",
+  "desc": "getEntered() で乗った者、getVehicle() で乗り物が分かる。キャンセルすると乗れない。"
+ },
+ "org.bukkit.event.vehicle.VehicleEntityCollisionEvent": {
+  "name": "乗り物がエンティティにぶつかったとき",
+  "desc": "getEntity() でぶつかった相手が分かる。setCollisionCancelled() で衝突処理を、setPickupCancelled() で乗せるかを決められる。キャンセルするとぶつからない。"
+ },
+ "org.bukkit.event.vehicle.VehicleExitEvent": {
+  "name": "生き物が乗り物から降りたとき",
+  "desc": "getExited() で降りた者が分かる。キャンセルすると降りられない。"
+ },
+ "org.bukkit.event.vehicle.VehicleMoveEvent": {
+  "name": "乗り物が動いたとき",
+  "desc": "getFrom()/getTo() で前後の位置が分かる。とても多く起きる。"
+ },
+ "org.bukkit.event.vehicle.VehicleUpdateEvent": {
+  "name": "乗り物が更新されたとき",
+  "desc": "乗り物の状態が毎 tick 更新されるときに起きる。とても多く起きる。"
+ },
+ "org.bukkit.event.weather.LightningStrikeEvent": {
+  "name": "雷が落ちたとき",
+  "desc": "getLightning() で雷、getCause() で原因（天気・トライデント・コマンドなど）が分かる。キャンセルすると落ちない。"
+ },
+ "org.bukkit.event.weather.ThunderChangeEvent": {
+  "name": "雷雨が始まった・やんだとき",
+  "desc": "toThunderState() で雷雨になるかが分かる。キャンセルすると変わらない。"
+ },
+ "org.bukkit.event.weather.WeatherChangeEvent": {
+  "name": "天気が変わったとき",
+  "desc": "toWeatherState() で雨になるかが分かる。getCause() で原因が分かる。キャンセルすると変わらない（天気を固定したいときに使う）。"
+ },
+ "org.bukkit.event.world.AsyncStructureGenerateEvent": {
+  "name": "構造物が生成されるとき",
+  "desc": "村や遺跡などの構造物がワールドに作られるときに起きる（非同期のことがある）。setBlockTransformer() で置かれるブロックを変えられる。"
+ },
+ "org.bukkit.event.world.AsyncStructureSpawnEvent": {
+  "name": "構造物が自然に生成されたとき",
+  "desc": "getStructure() で構造物の種類、getBoundingBox() で範囲が分かる。キャンセルすると生成されない。"
+ },
+ "org.bukkit.event.world.ChunkLoadEvent": {
+  "name": "チャンクが読み込まれたとき",
+  "desc": "isNewChunk() で新しく生成されたチャンクかが分かる。とても多く起きるので重い処理は避ける。"
+ },
+ "org.bukkit.event.world.ChunkPopulateEvent": {
+  "name": "新しいチャンクの装飾が終わったとき",
+  "desc": "木・鉱石・構造物などが置き終わったときに起きる。"
+ },
+ "org.bukkit.event.world.ChunkUnloadEvent": {
+  "name": "チャンクが読み込み解除されたとき",
+  "desc": "プレイヤーが離れてチャンクがメモリから外れるときに起きる。"
+ },
+ "org.bukkit.event.world.ClockTimeSkipEvent": {
+  "name": "ワールドの時計で時間が飛んだとき",
+  "desc": "コマンドや睡眠でワールドの時計の時間がまとめて進むときに起きる。setSkipAmount() で進む量を変えられる。キャンセルすると飛ばない。"
+ },
+ "org.bukkit.event.world.EntitiesLoadEvent": {
+  "name": "チャンクのエンティティが読み込まれたとき",
+  "desc": "getEntities() で読み込まれたエンティティが分かる。"
+ },
+ "org.bukkit.event.world.EntitiesUnloadEvent": {
+  "name": "チャンクのエンティティが読み込み解除されたとき",
+  "desc": "getEntities() で対象のエンティティが分かる。"
+ },
+ "org.bukkit.event.world.GenericGameEvent": {
+  "name": "ゲームイベント（振動など）が起きたとき",
+  "desc": "スカルクセンサーが反応するような、足音・ブロック設置などのゲームイベントが起きたときに起きる。getEvent() で種類、getLocation() で場所が分かる。キャンセルすると周りに伝わらない。"
+ },
+ "org.bukkit.event.world.LootGenerateEvent": {
+  "name": "ルートテーブルから中身が作られたとき",
+  "desc": "チェストを初めて開けたときなどに中身が生成されるときに起きる。getLoot() で中身を変えられる。キャンセルすると中身が作られない。"
+ },
+ "org.bukkit.event.world.PortalCreateEvent": {
+  "name": "ポータルができたとき",
+  "desc": "ネザーポータルが点火される・エンドポータルができるなどのときに起きる。getReason() で理由、getBlocks() でブロックが分かる。キャンセルするとできない。"
+ },
+ "org.bukkit.event.world.SpawnChangeEvent": {
+  "name": "ワールドの初期スポーン地点が変わったとき",
+  "desc": "getPreviousLocation() で前の地点が分かる。"
+ },
+ "org.bukkit.event.world.StructureGrowEvent": {
+  "name": "木やキノコが育ったとき",
+  "desc": "苗木が木に、キノコが巨大キノコになるときに起きる。isFromBonemeal() で骨粉か、getBlocks() で置かれるブロックが分かる。キャンセルすると育たない。"
+ },
+ "org.bukkit.event.world.TimeSkipEvent": {
+  "name": "ワールドの時間が飛んだとき",
+  "desc": "/time コマンドや睡眠で時間がまとめて進むときに起きる。getSkipReason() で理由、setSkipAmount() で量を変えられる。キャンセルすると飛ばない。"
+ },
+ "org.bukkit.event.world.WorldInitEvent": {
+  "name": "ワールドの準備が始まったとき",
+  "desc": "ワールドが読み込まれる前の初期化時に起きる。"
+ },
+ "org.bukkit.event.world.WorldLoadEvent": {
+  "name": "ワールドが読み込まれたとき",
+  "desc": "getWorld() でワールドが分かる。"
+ },
+ "org.bukkit.event.world.WorldSaveEvent": {
+  "name": "ワールドが保存されたとき",
+  "desc": "自動保存や /save-all のときに起きる。"
+ },
+ "org.bukkit.event.world.WorldUnloadEvent": {
+  "name": "ワールドが読み込み解除されるとき",
+  "desc": "キャンセルすると解除されない。"
+ },
+ "org.spigotmc.event.player.PlayerSpawnLocationEvent": {
+  "name": "参加時の出現位置を決めるとき（旧）",
+  "desc": "非推奨。io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent を使う。"
+ }
+}
