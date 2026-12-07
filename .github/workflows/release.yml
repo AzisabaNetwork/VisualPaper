@@ -99,9 +99,15 @@ jobs:
           | macOS (Intel) | `x64.dmg` |
           | Linux | `.AppImage` / `.deb` / `.rpm` |
           EOF
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" \
-              --title "VisualPaper $TAG" --notes-file notes.md
-            ID=$(find_release)
+            # 作成直後は一覧に出てこないことがあるので、作成時の応答から ID を取る
+            ID=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" \
+                   -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+                   -f name="VisualPaper $TAG" -F body=@notes.md -F draft=true \
+                   --jq .id)
+          fi
+          if [ -z "$ID" ]; then
+            echo "::error::リリースの ID を取得できませんでした"
+            exit 1
           fi
           echo "id=$ID" >> "$GITHUB_OUTPUT"
 
