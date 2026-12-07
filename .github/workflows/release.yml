@@ -86,7 +86,9 @@ jobs:
           ID=$(find_release)
           if [ -n "$ID" ] && [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             # 前回失敗して残った下書きなら、今回のコミットに付け直す
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${ID}" -f target_commitish="$GITHUB_SHA" > /dev/null
+            # tag_name も一緒に送らないと、下書きのタグ名が untagged-... に変わってしまう
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${ID}" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" > /dev/null
           fi
           if [ -z "$ID" ]; then
             cat > notes.md <<'EOF'
@@ -189,4 +191,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${{ needs.prepare.outputs.release_id }}" \
-            -F draft=false -f make_latest=true
+            -f tag_name="${{ needs.prepare.outputs.tag }}" -F draft=false -f make_latest=true
