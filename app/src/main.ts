@@ -7,9 +7,11 @@ import { registerApiBlocks } from './blocks/apiBlocks';
 import { registerPaperBlocks } from './blocks/paperBlocks';
 import { registerStructureBlocks } from './blocks/structure';
 import { syncSlotHints } from './blocks/slotHint';
-import { toolbox } from './blocks/toolbox';
+import { toolboxFor } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
-import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings } from './generator/project';
+import { registerJavaBuiltinGenerators } from './generator/javaBuiltins';
+import { Lang, LANGS, setLang } from './generator/lang';
+import { DEFAULT_SETTINGS, generateMain, generateProjectFiles, PluginSettings } from './generator/project';
 import { buildPlugin, exportProject, isDesktop } from './desktop';
 
 Blockly.setLocale(Ja as unknown as Record<string, string>);
@@ -17,6 +19,7 @@ registerStructureBlocks();
 registerApiBlocks();
 registerPaperBlocks();
 registerBuiltinGenerators();
+registerJavaBuiltinGenerators();
 
 const STORAGE_KEY = 'visualpaper.project';
 
@@ -67,10 +70,25 @@ function refreshCode() {
   const panel = $('code-panel');
   if (panel.classList.contains('hidden')) return;
   try {
-    $('code').textContent = generateMainKotlin(workspace, settings);
+    $('code').textContent = generateMain(workspace, settings);
   } catch (e) {
     $('code').textContent = `コードを作れませんでした:\n${e}`;
   }
+}
+
+/** ワークスペースを読み込み直す（ブロック上の表示や警告を今の設定で作り直す）。 */
+function reloadWorkspace() {
+  const state = Blockly.serialization.workspaces.save(workspace);
+  workspace.clear();
+  Blockly.serialization.workspaces.load(state, workspace);
+}
+
+/** 言語に合わせてボタンやコード欄の表示を変える。 */
+function updateLangLabels() {
+  const l = LANGS[settings.language];
+  const hidden = $('code-panel').classList.contains('hidden');
+  $('btn-code').textContent = `${l.name} を${hidden ? '表示' : '隠す'}`;
+  $('code-title').textContent = `${l.mainFile}（プレビュー）`;
 }
 
 function bindSettings() {
@@ -91,9 +109,33 @@ function bindSettings() {
   }
 }
 
+function bindLanguage() {
+  const select = $<HTMLSelectElement>('set-lang');
+  select.value = settings.language;
+  select.addEventListener('change', () => {
+    settings = { ...settings, language: select.value as Lang };
+    setLang(settings.language);
+    workspace.updateToolbox(toolboxFor(settings.language));
+    reloadWorkspace();
+    updateLangLabels();
+    save();
+    refreshCode();
+  });
+}
+
+// Java で出力するとき、パッケージ名に使えない予約語
+const JAVA_KEYWORDS = new Set(
+  ('abstract assert boolean break byte case catch char class const continue default do double else enum extends final ' +
+    'finally float for goto if implements import instanceof int interface long native new package private protected ' +
+    'public return short static strictfp super switch synchronized this throw throws transient try void volatile while ' +
+    'true false null _').split(' '),
+);
+
 function validateSettings(): string | null {
   if (!/^[A-Za-z0-9_-]+$/.test(settings.name)) return '名前は英数字・_・- だけにしてください。';
   if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(settings.packageName)) return 'パッケージは com.example.myplugin のような形にしてください。';
+  const reserved = settings.packageName.split('.').find((p) => JAVA_KEYWORDS.has(p));
+  if (settings.language === 'java' && reserved) return `パッケージに「${reserved}」は使えません（Java の予約語です）。`;
   return null;
 }
 
@@ -101,6 +143,8 @@ async function main() {
   versions = await ApiRegistry.listVersions();
   const saved = load();
   if (saved) settings = { ...DEFAULT_SETTINGS, ...saved.settings };
+  if (!(settings.language in LANGS)) settings.language = DEFAULT_SETTINGS.language;
+  setLang(settings.language);
   const initial = versions.find((v) => v.label === saved?.paper) ?? versions[versions.length - 1];
   await useVersion(initial);
 
@@ -122,9 +166,11 @@ async function main() {
   });
 
   bindSettings();
+  bindLanguage();
+  updateLangLabels();
 
   workspace = Blockly.inject('blockly', {
-    toolbox,
+    toolbox: toolboxFor(settings.language),
     grid: { spacing: 24, length: 3, colour: '#e2e8f0', snap: true },
     zoom: { controls: true, wheel: true, startScale: 0.9 },
     trashcan: true,
@@ -162,7 +208,7 @@ async function main() {
   $('btn-code').addEventListener('click', () => {
     const panel = $('code-panel');
     panel.classList.toggle('hidden');
-    $('btn-code').textContent = panel.classList.contains('hidden') ? 'Kotlin を表示' : 'Kotlin を隠す';
+    updateLangLabels();
     Blockly.svgResize(workspace);
     refreshCode();
   });

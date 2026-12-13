@@ -1,9 +1,12 @@
 // ツールボックス（左のブロック一覧）。
 
+import { Lang, LANGS } from '../generator/lang';
+
 const num = (n: number) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
 const txt = (t: string) => ({ shadow: { type: 'text', fields: { TEXT: t } } });
 
-export const toolbox = {
+/** 出力する言語に合わせたツールボックス（コード直書きのブロックだけが変わる）。 */
+export const toolboxFor = (lang: Lang) => ({
   kind: 'categoryToolbox',
   contents: [
     {
@@ -143,12 +146,12 @@ export const toolbox = {
     { kind: 'sep' },
     {
       kind: 'category',
-      name: 'Kotlin',
+      name: LANGS[lang].name,
       colour: '#475569',
       contents: [
-        { kind: 'block', type: 'vp_kotlin_stmt' },
-        { kind: 'block', type: 'vp_kotlin_expr' },
+        { kind: 'block', type: `vp_${lang}_stmt` },
+        { kind: 'block', type: `vp_${lang}_expr` },
       ],
     },
   ],
-};
+});

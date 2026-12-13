@@ -14,9 +14,15 @@
       <label>パッケージ <input id="set-package" size="22" /></label>
       <label>バージョン <input id="set-version" size="6" /></label>
       <label>Paper <select id="set-paper"></select></label>
+      <label>言語
+        <select id="set-lang">
+          <option value="kotlin">Kotlin</option>
+          <option value="java">Java</option>
+        </select>
+      </label>
       <div class="spacer"></div>
       <span id="status" class="status"></span>
-      <button id="btn-code">Kotlin を表示</button>
+      <button id="btn-code">コードを表示</button>
       <button id="btn-export">書き出す</button>
       <button id="btn-build" class="primary">ビルド</button>
     </header>
@@ -24,7 +30,7 @@
       <div id="blockly"></div>
       <aside id="code-panel" class="code-panel hidden">
         <div class="code-head">
-          <span>PluginMain.kt（プレビュー）</span>
+          <span id="code-title">PluginMain.kt（プレビュー）</span>
           <button id="btn-copy">コピー</button>
         </div>
         <pre id="code"></pre>

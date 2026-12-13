@@ -80,6 +80,7 @@ public class Extractor {
         readJdk(classes);
 
         markEvents(classes);
+        markCheckedThrows(classes);
 
         int javaVersion = classMajor - 44;
         String label = version.replace("-R0.1-SNAPSHOT", "").replaceAll("\\.build\\..*", "");
@@ -309,6 +310,34 @@ public class Extractor {
 
     // ---------- イベント判定 ----------
 
+    /** throws に検査例外(RuntimeException・Error 以外)を含むメソッド・コンストラクタに印を付ける。 */
+    static void markCheckedThrows(Map<String, ClassInfo> classes) {
+        for (ClassInfo c : classes.values()) {
+            for (List<Member> list : List.of(c.methods, c.ctors)) {
+                for (Member m : list) {
+                    m.throwsChecked = m.throwsTypes.stream().anyMatch(t -> isChecked(t, classes, 0));
+                }
+            }
+        }
+    }
+
+    static boolean isChecked(String name, Map<String, ClassInfo> classes, int depth) {
+        if (name.equals("java.lang.RuntimeException") || name.equals("java.lang.Error")) return false;
+        if (name.equals("java.lang.Exception") || name.equals("java.lang.Throwable") || depth > 30) return true;
+        ClassInfo c = classes.get(name);
+        if (c != null && !c.supers.isEmpty()) {
+            String sup = c.supers.get(0);
+            int lt = sup.indexOf('<');
+            return isChecked(lt >= 0 ? sup.substring(0, lt) : sup, classes, depth + 1);
+        }
+        try {
+            Class<?> k = Class.forName(name, false, ClassLoader.getPlatformClassLoader());
+            return !RuntimeException.class.isAssignableFrom(k) && !Error.class.isAssignableFrom(k);
+        } catch (ClassNotFoundException e) {
+            return true; // わからないときは検査例外とみなす(安全側)
+        }
+    }
+
     static void markEvents(Map<String, ClassInfo> classes) {
         // Bukkit はイベントのクラスか、その親クラスのどれかにある static getHandlerList() を使って登録する。
         // そのため BlockBreakEvent のように自分では持たず親から受け継ぐものもイベントとして扱う。
@@ -356,6 +385,8 @@ public class Extractor {
         List<String> erasedParams = new ArrayList<>();
         List<String> typeParams = new ArrayList<>();
         boolean isStatic, isDeprecated, isEnumConstant;
+        boolean throwsChecked; // 検査例外を投げると宣言している(Java ではそのまま呼べない)
+        List<String> throwsTypes = new ArrayList<>();
         String doc;
     }
 
@@ -430,6 +461,8 @@ public class Extractor {
                     ptypes.clear();
                     ptypes.addAll(mem.erasedParams);
                 }
+                m.findAttribute(Attributes.exceptions()).ifPresent(ex ->
+                        ex.exceptions().forEach(e -> mem.throwsTypes.add(binaryToName(e.asInternalName()))));
                 boolean varargs = mf.has(AccessFlag.VARARGS);
                 for (int i = 0; i < ptypes.size(); i++) {
                     String t = ptypes.get(i);
@@ -518,6 +551,7 @@ public class Extractor {
                 if (m.isStatic) sb.append(",\"s\":1");
                 if (m.isEnumConstant) sb.append(",\"e\":1");
                 if (m.isDeprecated) sb.append(",\"dep\":1");
+                if (m.throwsChecked) sb.append(",\"x\":1");
                 if (m.doc != null) sb.append(",\"doc\":").append(q(m.doc));
                 j.add(sb.append('}'));
             }

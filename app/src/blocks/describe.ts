@@ -1,7 +1,7 @@
 // 選択ダイアログに出す項目と、ブロック上の表示名を作る。
 
 import { api } from '../api/current';
-import { kotlinType } from '../api/kotlinTypes';
+import { typeLabel } from '../generator/lang';
 import { MemberData, MethodRef, simpleName } from '../api/registry';
 import { jaClass, jaEvent, jaMethod } from '../i18n';
 import { PickerItem } from '../ui/picker';
@@ -59,9 +59,9 @@ function sortKey(it: PickerItem): string {
 }
 
 export function signature(m: MemberData, withReturn = true): string {
-  const params = (m.p ?? []).map(([n, t]) => `${n}: ${kotlinType(t, m.tp)}`).join(', ');
+  const params = (m.p ?? []).map(([n, t]) => `${n}: ${typeLabel(t, m.tp)}`).join(', ');
   const name = m.n === '<init>' ? '' : m.n;
-  const ret = withReturn && m.t ? ` → ${kotlinType(m.t, m.tp)}` : '';
+  const ret = withReturn && m.t ? ` → ${typeLabel(m.t, m.tp)}` : '';
   return `${name}(${params})${ret}`;
 }
 
@@ -91,7 +91,7 @@ export function fieldItems(owner: string, fields: MemberData[]): PickerItem[] {
   return fields.map((f) => ({
     id: f.n,
     title: f.n,
-    subtitle: `${simpleName(owner)}.${f.n}: ${kotlinType(f.t ?? 'java.lang.Object')}`,
+    subtitle: `${simpleName(owner)}.${f.n}: ${typeLabel(f.t ?? 'java.lang.Object')}`,
     description: f.doc,
     deprecated: !!f.dep,
   }));

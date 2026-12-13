@@ -1,7 +1,9 @@
-// よく使う処理の便利ブロック（メッセージ・サーバー・タイマー・Kotlin コード直書き）。
+// よく使う処理の便利ブロック（メッセージ・サーバー・タイマー・Kotlin / Java コード直書き）。
 
 import * as Blockly from 'blockly/core';
+import { javaConvert, javaGen, JOrder } from '../generator/java';
 import { convert, generator, Order } from '../generator/kotlin';
+import { Lang, lang, LANGS } from '../generator/lang';
 import { COLOR, nearestContext } from './structure';
 import { outputCheck, typeOfInput } from './types';
 import { api } from '../api/current';
@@ -22,6 +24,23 @@ function componentCode(block: Blockly.Block, name: string): string {
   );
   return `toComponent(${code})`;
 }
+
+function javaComponentCode(block: Blockly.Block, name: string): string {
+  const t = typeOfInput(block, name);
+  const code = javaGen.valueToCode(block, name, JOrder.NONE) || '""';
+  if (t && api().isAssignable(t, COMPONENT)) return code;
+  javaGen.helper(
+    'toComponent',
+    `private static ${COMPONENT} toComponent(Object value) {\n` +
+      `    if (value instanceof ${COMPONENT} component) return component;\n` +
+      '    return net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(String.valueOf(value));\n' +
+      '}',
+  );
+  return `toComponent(${code})`;
+}
+
+/** 「〜秒ごとに繰り返す」ブロックごとの、Java のラムダ引数の名前（入れ子でも重ならないように）。 */
+const javaTaskNames = new Map<string, string>();
 
 function stmt(block: Blockly.Block, colour: string) {
   block.setColour(colour);
@@ -46,6 +65,12 @@ export function registerPaperBlocks() {
     const target = convert(code, typeOfInput(block, 'TARGET'), AUDIENCE);
     return `${target}.sendMessage(${componentCode(block, 'MESSAGE')})\n`;
   };
+  javaGen.forBlock['vp_send_message'] = (block) => {
+    const code = javaGen.valueToCode(block, 'TARGET', JOrder.POSTFIX);
+    if (!code) return '';
+    const target = javaConvert(code, typeOfInput(block, 'TARGET'), AUDIENCE);
+    return `${target}.sendMessage(${javaComponentCode(block, 'MESSAGE')});\n`;
+  };
 
   Blockly.Blocks['vp_broadcast'] = {
     init(this: Blockly.Block) {
@@ -57,6 +82,7 @@ export function registerPaperBlocks() {
     },
   };
   generator.forBlock['vp_broadcast'] = (block) => `server.broadcast(${componentCode(block, 'MESSAGE')})\n`;
+  javaGen.forBlock['vp_broadcast'] = (block) => `getServer().broadcast(${javaComponentCode(block, 'MESSAGE')});\n`;
 
   Blockly.Blocks['vp_minimessage'] = {
     init(this: Blockly.Block) {
@@ -70,6 +96,10 @@ export function registerPaperBlocks() {
     const text = generator.valueAs(block, 'TEXT', 'java.lang.String');
     return [`net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(${text})`, Order.POSTFIX];
   };
+  javaGen.forBlock['vp_minimessage'] = (block) => {
+    const text = javaGen.valueAs(block, 'TEXT', 'java.lang.String');
+    return [`net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(${text})`, JOrder.POSTFIX];
+  };
 
   Blockly.Blocks['vp_log'] = {
     init(this: Blockly.Block) {
@@ -81,6 +111,7 @@ export function registerPaperBlocks() {
     },
   };
   generator.forBlock['vp_log'] = (block) => `logger.info(${generator.valueAs(block, 'TEXT', 'java.lang.String')})\n`;
+  javaGen.forBlock['vp_log'] = (block) => `getLogger().info(${javaGen.valueAs(block, 'TEXT', 'java.lang.String')});\n`;
 
   Blockly.Blocks['vp_server'] = {
     init(this: Blockly.Block) {
@@ -91,6 +122,7 @@ export function registerPaperBlocks() {
     },
   };
   generator.forBlock['vp_server'] = () => ['server', Order.ATOMIC];
+  javaGen.forBlock['vp_server'] = () => ['getServer()', JOrder.POSTFIX];
 
   Blockly.Blocks['vp_plugin'] = {
     init(this: Blockly.Block) {
@@ -100,6 +132,7 @@ export function registerPaperBlocks() {
     },
   };
   generator.forBlock['vp_plugin'] = () => ['this@PluginMain', Order.ATOMIC];
+  javaGen.forBlock['vp_plugin'] = () => ['PluginMain.this', JOrder.POSTFIX];
 
   // ---- タイマー ----
 
@@ -117,6 +150,11 @@ export function registerPaperBlocks() {
     const sec = generator.valueAs(block, 'SECONDS', 'double');
     const body = generator.body(block, 'DO');
     return `server.scheduler.runTaskLater(this@PluginMain, Runnable {\n${body}}, (${sec} * 20).toLong())\n`;
+  };
+  javaGen.forBlock['vp_run_later'] = (block) => {
+    const sec = javaGen.valueAs(block, 'SECONDS', 'double');
+    const body = javaGen.body(block, 'DO');
+    return `getServer().getScheduler().runTaskLater(this, () -> {\n${body}}, (long) (${sec} * 20));\n`;
   };
 
   Blockly.Blocks['vp_run_timer'] = {
@@ -140,6 +178,17 @@ export function registerPaperBlocks() {
       `(${delay} * 20).toLong(), (${period} * 20).toLong())\n`
     );
   };
+  javaGen.forBlock['vp_run_timer'] = (block) => {
+    const period = javaGen.valueAs(block, 'PERIOD', 'double');
+    const delay = javaGen.valueAs(block, 'DELAY', 'double');
+    const task = javaGen.unique('task');
+    javaTaskNames.set(block.id, task);
+    const body = javaGen.body(block, 'DO');
+    return (
+      `getServer().getScheduler().runTaskTimer(this, (java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>) ${task} -> {\n${body}}, ` +
+      `(long) (${delay} * 20), (long) (${period} * 20));\n`
+    );
+  };
 
   Blockly.Blocks['vp_timer_stop'] = {
     init(this: Blockly.Block) {
@@ -153,25 +202,54 @@ export function registerPaperBlocks() {
     },
   };
   generator.forBlock['vp_timer_stop'] = () => 'task.cancel()\n';
+  javaGen.forBlock['vp_timer_stop'] = (block) => {
+    const timer = nearestContext(block, ['vp_run_timer']);
+    const task = timer && javaTaskNames.get(timer.id);
+    return task ? `${task}.cancel();\n` : '// 「この繰り返しを止める」は「〜秒ごとに繰り返す」の中で使ってください\n';
+  };
 
-  // ---- Kotlin を直接書く ----
+  // ---- Kotlin / Java を直接書く ----
+  defineCodeBlocks('kotlin', 'println("hello")', '1 + 1');
+  defineCodeBlocks('java', 'System.out.println("hello");', '1 + 1');
+}
 
-  Blockly.Blocks['vp_kotlin_stmt'] = {
+/** その言語のコードをそのまま書くブロック。違う言語で出力するときは使えない。 */
+function defineCodeBlocks(l: Lang, stmtExample: string, exprExample: string) {
+  const name = LANGS[l].name;
+  const warn = (b: Blockly.Block) => {
+    if (b.isInFlyout) return;
+    b.setWarningText(lang() === l ? null : `${name} のコードです。今は ${LANGS[lang()].name} で出力するので使われません。`);
+  };
+  const skipped = (b: Blockly.Block) => `// （${name} のコードは使われません）${b.getFieldValue('CODE')}\n`;
+
+  Blockly.Blocks[`vp_${l}_stmt`] = {
     init(this: Blockly.Block) {
       stmt(this, COLOR.code);
-      this.appendDummyInput().appendField('Kotlin').appendField(new Blockly.FieldTextInput('println("hello")'), 'CODE');
-      this.setTooltip('Kotlin のコードをそのまま書く（上級者向け）。');
+      this.appendDummyInput().appendField(name).appendField(new Blockly.FieldTextInput(stmtExample), 'CODE');
+      this.setTooltip(`${name} のコードをそのまま書く（上級者向け）。`);
+    },
+    onchange(this: Blockly.Block) {
+      warn(this);
     },
   };
-  generator.forBlock['vp_kotlin_stmt'] = (block) => block.getFieldValue('CODE') + '\n';
-
-  Blockly.Blocks['vp_kotlin_expr'] = {
+  Blockly.Blocks[`vp_${l}_expr`] = {
     init(this: Blockly.Block) {
       this.setColour(COLOR.code);
-      this.appendDummyInput().appendField('Kotlin 式').appendField(new Blockly.FieldTextInput('1 + 1'), 'CODE');
+      this.appendDummyInput().appendField(`${name} 式`).appendField(new Blockly.FieldTextInput(exprExample), 'CODE');
       this.setOutput(true, null);
-      this.setTooltip('Kotlin の式をそのまま書く（上級者向け）。');
+      this.setTooltip(`${name} の式をそのまま書く（上級者向け）。`);
+    },
+    onchange(this: Blockly.Block) {
+      warn(this);
     },
   };
-  generator.forBlock['vp_kotlin_expr'] = (block) => [`(${block.getFieldValue('CODE')})`, Order.ATOMIC];
+
+  // ATOMIC（0）は Kotlin・Java で同じ
+  type ForBlock = Record<string, (block: Blockly.Block) => string | [string, number] | null>;
+  const own = (l === 'kotlin' ? generator.forBlock : javaGen.forBlock) as ForBlock;
+  const other = (l === 'kotlin' ? javaGen.forBlock : generator.forBlock) as ForBlock;
+  own[`vp_${l}_stmt`] = (block) => block.getFieldValue('CODE') + '\n';
+  own[`vp_${l}_expr`] = (block) => [`(${block.getFieldValue('CODE')})`, Order.ATOMIC];
+  other[`vp_${l}_stmt`] = (block) => skipped(block);
+  other[`vp_${l}_expr`] = () => ['null', Order.ATOMIC];
 }

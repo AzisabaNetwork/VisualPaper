@@ -8,6 +8,7 @@ export interface MemberData {
   s?: 1;                // static
   e?: 1;                // enum 定数
   dep?: 1;              // 非推奨
+  x?: 1;                // 検査例外を投げる（Java では try で包む必要がある）
   doc?: string;         // javadoc の要約（英語）
 }
 

@@ -4,6 +4,7 @@ import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
 import { qualified } from '../api/kotlinTypes';
 import { simpleName } from '../api/registry';
+import { javaGen, javaString, JOrder } from '../generator/java';
 import { generator, kotlinString, Order } from '../generator/kotlin';
 import { jaEvent } from '../i18n';
 import { ApiField } from './apiField';
@@ -87,6 +88,18 @@ export function registerStructureBlocks() {
     );
     return '';
   };
+  javaGen.forBlock['vp_event'] = (block, gen) => {
+    const ev = block.getFieldValue('EVENT');
+    if (!ev) return '';
+    const g = gen as typeof javaGen;
+    const fn = g.unique(`on${simpleName(ev)}`);
+    const body = g.body(block, 'DO');
+    g.sections.handlers.push(
+      `@EventHandler(priority = EventPriority.${block.getFieldValue('PRIORITY')}, ignoreCancelled = ${block.getFieldValue('IGNORE_CANCELLED') === 'TRUE'})\n` +
+        `public void ${fn}(${ev} event) {\n${body}}`,
+    );
+    return '';
+  };
 
   Blockly.Blocks['vp_command'] = {
     init(this: Blockly.Block) {
@@ -109,6 +122,15 @@ export function registerStructureBlocks() {
     );
     return '';
   };
+  javaGen.forBlock['vp_command'] = (block, gen) => {
+    const g = gen as typeof javaGen;
+    const body = g.body(block, 'DO');
+    g.sections.enable.push(
+      `registerCommand(${javaString(block.getFieldValue('NAME'))}, ${javaString(block.getFieldValue('DESC'))}, ` +
+        `(io.papermc.paper.command.brigadier.BasicCommand) (source, args) -> {\n${body}});`,
+    );
+    return '';
+  };
 
   for (const [type, label, section, tip] of [
     ['vp_on_enable', 'プラグインが有効になったとき', 'enable', 'サーバー起動時やリロード時、プラグインが読み込まれた直後に 1 回動く。'],
@@ -124,6 +146,11 @@ export function registerStructureBlocks() {
     };
     generator.forBlock[type] = (block, gen) => {
       const g = gen as typeof generator;
+      g.sections[section].push(g.dedent(g.body(block, 'DO')));
+      return '';
+    };
+    javaGen.forBlock[type] = (block, gen) => {
+      const g = gen as typeof javaGen;
       g.sections[section].push(g.dedent(g.body(block, 'DO')));
       return '';
     };
@@ -152,6 +179,7 @@ export function registerStructureBlocks() {
     },
   };
   generator.forBlock['vp_event_this'] = () => ['event', Order.ATOMIC];
+  javaGen.forBlock['vp_event_this'] = () => ['event', JOrder.ATOMIC];
 
   Blockly.Blocks['vp_cancel_event'] = {
     init(this: Blockly.Block) {
@@ -173,6 +201,8 @@ export function registerStructureBlocks() {
     },
   };
   generator.forBlock['vp_cancel_event'] = (block) => `event.isCancelled = ${block.getFieldValue('VALUE') === 'TRUE'}\n`;
+  javaGen.forBlock['vp_cancel_event'] = (block) =>
+    `((org.bukkit.event.Cancellable) (Object) event).setCancelled(${block.getFieldValue('VALUE') === 'TRUE'});\n`;
 
   // ---- コマンドの中で使うもの ----
 
@@ -185,6 +215,7 @@ export function registerStructureBlocks() {
     },
   };
   generator.forBlock['vp_cmd_sender'] = () => ['source.sender', Order.POSTFIX];
+  javaGen.forBlock['vp_cmd_sender'] = () => ['source.getSender()', JOrder.POSTFIX];
 
   Blockly.Blocks['vp_cmd_arg'] = {
     init(this: Blockly.Block) {
@@ -198,6 +229,10 @@ export function registerStructureBlocks() {
     },
   };
   generator.forBlock['vp_cmd_arg'] = (block) => [`args.getOrNull(${Number(block.getFieldValue('INDEX')) - 1})`, Order.POSTFIX];
+  javaGen.forBlock['vp_cmd_arg'] = (block) => {
+    const i = Number(block.getFieldValue('INDEX')) - 1;
+    return [`(args.length > ${i} ? args[${i}] : null)`, JOrder.ATOMIC];
+  };
 
   Blockly.Blocks['vp_cmd_arg_count'] = {
     init(this: Blockly.Block) {
@@ -207,6 +242,7 @@ export function registerStructureBlocks() {
     },
   };
   generator.forBlock['vp_cmd_arg_count'] = () => ['args.size', Order.POSTFIX];
+  javaGen.forBlock['vp_cmd_arg_count'] = () => ['args.length', JOrder.POSTFIX];
 
   // ---- 共通 ----
 
@@ -227,4 +263,6 @@ export function registerStructureBlocks() {
     };
     return `return${ctx ? label[ctx.type] ?? '' : ''}\n`;
   };
+  // Java ではラムダの中でも return だけでよい
+  javaGen.forBlock['vp_return'] = () => 'return;\n';
 }
