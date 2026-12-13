@@ -12,7 +12,19 @@ export interface PluginSettings {
   version: string;
   packageName: string;
   description: string;
+  /** 作者（カンマ区切りで複数） */
   author: string;
+  website: string;
+  /** ログの前置き（空ならプラグイン名） */
+  prefix: string;
+  /** 読み込むタイミング */
+  load: 'POSTWORLD' | 'STARTUP';
+  /** 必須の依存プラグイン（カンマ区切り） */
+  depend: string;
+  /** 任意の依存プラグイン（カンマ区切り） */
+  softDepend: string;
+  /** このプラグインより後に読み込ませたいプラグイン（カンマ区切り） */
+  loadBefore: string;
   /** config.yml の初期内容（空なら config.yml を同梱しない） */
   configYml: string;
 }
@@ -23,8 +35,64 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   packageName: 'com.example.myplugin',
   description: 'VisualPaper で作ったプラグイン',
   author: '',
+  website: '',
+  prefix: '',
+  load: 'POSTWORLD',
+  depend: '',
+  softDepend: '',
+  loadBefore: '',
   configYml: '',
 };
+
+/** 設定のおかしいところ（項目ごと）。空ならビルドできる。 */
+export function validateSettings(s: PluginSettings): Partial<Record<keyof PluginSettings, string>> {
+  const err: Partial<Record<keyof PluginSettings, string>> = {};
+  if (!/^[A-Za-z0-9_-]+$/.test(s.name)) err.name = '英数字・_・- だけで書いてください（例：MyPlugin）。';
+  if (!/^[A-Za-z0-9._+-]+$/.test(s.version)) err.version = '1.0.0 のように書いてください。';
+  if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(s.packageName))
+    err.packageName = '小文字の英数字をドットでつなぎます（例：net.azisaba.myplugin）。';
+  if (s.website && !/^https?:\/\/\S+$/.test(s.website)) err.website = 'https:// から始まる URL を書いてください。';
+  for (const k of ['depend', 'softDepend', 'loadBefore'] as const)
+    if (splitList(s[k]).some((n) => !/^[A-Za-z0-9_.-]+$/.test(n))) err[k] = 'プラグイン名をカンマ区切りで書いてください。';
+  return err;
+}
+
+/** カンマ・読点・空白区切りの一覧。 */
+export function splitList(text: string): string[] {
+  return text
+    .split(/[,、\s]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+const yamlStr = (v: string) => `'${v.replace(/'/g, "''")}'`;
+const yamlList = (items: string[]) => `[${items.map(yamlStr).join(', ')}]`;
+
+/** plugin.yml の中身。ワークスペースがあれば「権限を登録」ブロックも書く。 */
+export function pluginYml(settings: PluginSettings, version: ApiVersion, ws?: Blockly.Workspace): string {
+  // 作者名には空白が入ることがあるので、カンマ・読点だけで区切る
+  const authors = settings.author.split(/[,、]/).map((a) => a.trim()).filter(Boolean);
+  const lines = [
+    `name: ${settings.name}`,
+    `version: ${yamlStr(settings.version)}`,
+    `main: ${settings.packageName}.PluginMain`,
+    `api-version: ${yamlStr(version.label)}`,
+  ];
+  if (settings.description) lines.push(`description: ${yamlStr(settings.description)}`);
+  if (authors.length === 1) lines.push(`author: ${yamlStr(authors[0])}`);
+  if (authors.length > 1) lines.push(`authors: ${yamlList(authors)}`);
+  if (settings.website) lines.push(`website: ${yamlStr(settings.website)}`);
+  if (settings.prefix) lines.push(`prefix: ${yamlStr(settings.prefix)}`);
+  if (settings.load === 'STARTUP') lines.push('load: STARTUP');
+  const depend = splitList(settings.depend);
+  const soft = splitList(settings.softDepend);
+  const before = splitList(settings.loadBefore);
+  if (depend.length) lines.push(`depend: ${yamlList(depend)}`);
+  if (soft.length) lines.push(`softdepend: ${yamlList(soft)}`);
+  if (before.length) lines.push(`loadbefore: ${yamlList(before)}`);
+  lines.push('libraries:', `  - org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}`);
+  return lines.join('\n') + '\n' + (ws ? permissionsYaml(ws) : '');
+}
 
 function indent(text: string, spaces: number): string {
   const pad = ' '.repeat(spaces);
@@ -124,19 +192,7 @@ export function generateProjectFiles(ws: Blockly.Workspace, settings: PluginSett
         '    }\n' +
         '}\n',
     },
-    {
-      path: 'src/main/resources/plugin.yml',
-      content:
-        `name: ${settings.name}\n` +
-        `version: '${settings.version}'\n` +
-        `main: ${settings.packageName}.PluginMain\n` +
-        `api-version: '${version.label}'\n` +
-        (settings.description ? `description: '${settings.description.replace(/'/g, "''")}'\n` : '') +
-        (settings.author ? `author: '${settings.author.replace(/'/g, "''")}'\n` : '') +
-        'libraries:\n' +
-        `  - org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}\n` +
-        permissionsYaml(ws),
-    },
+    { path: 'src/main/resources/plugin.yml', content: pluginYml(settings, version, ws) },
     ...(settings.configYml.trim() ? [{ path: 'src/main/resources/config.yml', content: settings.configYml.replace(/\s*$/, '\n') }] : []),
     { path: `src/main/kotlin/${pkgPath}/PluginMain.kt`, content: generateMainKotlin(ws, settings) },
   ];

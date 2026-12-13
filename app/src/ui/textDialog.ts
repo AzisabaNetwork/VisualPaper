@@ -18,7 +18,7 @@ export function openTextDialog(opts: TextDialogOptions): Promise<string | null> 
         <p class="text-dialog-help"></p>
         <textarea class="text-dialog-area" spellcheck="false"></textarea>
         <div class="text-dialog-foot">
-          <button class="text-dialog-cancel">キャンセル</button>
+          <button class="secondary text-dialog-cancel">キャンセル</button>
           <button class="primary text-dialog-ok">保存</button>
         </div>
       </div>`;

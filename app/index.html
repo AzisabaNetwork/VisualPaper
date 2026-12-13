@@ -10,10 +10,11 @@
   <body>
     <header class="topbar">
       <div class="brand">VisualPaper</div>
-      <label>名前 <input id="set-name" size="14" /></label>
-      <label>パッケージ <input id="set-package" size="22" /></label>
-      <label>バージョン <input id="set-version" size="6" /></label>
-      <label>Paper <select id="set-paper"></select></label>
+      <button id="btn-project" class="project-chip" title="プロジェクト設定（plugin.yml の名前・作者・説明など）">
+        <span id="chip-name" class="chip-name"></span>
+        <span id="chip-meta" class="chip-meta"></span>
+        <span class="chip-gear">⚙</span>
+      </button>
       <div class="spacer"></div>
       <span id="status" class="status"></span>
       <button id="btn-template">テンプレート</button>
@@ -21,6 +22,14 @@
       <button id="btn-code">Kotlin を表示</button>
       <button id="btn-export">書き出す</button>
       <button id="btn-build" class="primary">ビルド</button>
+      <label class="theme-select" title="表示テーマ">
+        表示
+        <select id="set-theme">
+          <option value="system">システム</option>
+          <option value="light">ライト</option>
+          <option value="dark">ダーク</option>
+        </select>
+      </label>
     </header>
     <main class="main">
       <aside id="pages" class="pages-panel"></aside>

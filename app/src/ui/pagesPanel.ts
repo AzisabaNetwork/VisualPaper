@@ -31,7 +31,7 @@ export class PagesPanel {
     root.innerHTML = `
       <div class="pages-head">
         <span>ページ</span>
-        <button class="pages-add" title="ページを追加">＋ 追加</button>
+        <button class="pages-add secondary" title="ページを追加">＋ 追加</button>
       </div>
       <input class="pages-filter" type="search" placeholder="イベント・コマンドを探す" />
       <ul class="pages-list"></ul>

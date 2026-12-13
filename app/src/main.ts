@@ -9,9 +9,11 @@ import { registerStructureBlocks } from './blocks/structure';
 import { registerSlotBlock, syncSlotHints } from './blocks/slotHint';
 import { registerProjectBlocks } from './blocks/projectBlocks';
 import { openTextDialog } from './ui/textDialog';
+import { openProjectDialog } from './ui/projectDialog';
+import { applyTheme, blocklyThemeFor, loadThemeChoice, ThemeChoice, watchSystemTheme } from './ui/theme';
 import { toolbox } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
-import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings } from './generator/project';
+import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings, pluginYml, validateSettings } from './generator/project';
 import { buildPlugin, exportProject, isDesktop } from './desktop';
 import { simpleName } from './api/registry';
 import { jaEvent } from './i18n';
@@ -289,28 +291,40 @@ function refreshCode() {
   }
 }
 
-function bindSettings() {
-  const fields: [keyof PluginSettings, string][] = [
-    ['name', 'set-name'],
-    ['packageName', 'set-package'],
-    ['version', 'set-version'],
-  ];
-  for (const [key, id] of fields) {
-    const input = $<HTMLInputElement>(id);
-    input.value = settings[key];
-    input.addEventListener('change', () => {
-      settings = { ...settings, [key]: input.value.trim() || DEFAULT_SETTINGS[key] };
-      input.value = settings[key];
-      save();
-      refreshCode();
-    });
-  }
+/** 上のバーのプロジェクト名の表示。 */
+function updateProjectChip() {
+  $('chip-name').textContent = settings.name;
+  $('chip-meta').textContent = `${settings.version} · Paper ${current.label}`;
 }
 
-function validateSettings(): string | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(settings.name)) return '名前は英数字・_・- だけにしてください。';
-  if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(settings.packageName)) return 'パッケージは com.example.myplugin のような形にしてください。';
-  return null;
+/** Paper のバージョンを切り替え、今のページをそのバージョンの API で読み直す。 */
+async function changeVersion(label: string) {
+  if (label === current.label) return;
+  captureActive();
+  await useVersion(versions.find((v) => v.label === label)!);
+  const keep = activePage;
+  activePage = '';
+  openPage(keep);
+}
+
+/** プロジェクト設定の画面を開き、保存されたら反映する。 */
+async function openSettings(mode: 'new' | 'edit') {
+  const r = await openProjectDialog({
+    mode,
+    settings,
+    paper: current.label,
+    versions,
+    preview: (s, paper) =>
+      withAllPages((ws) => pluginYml(s, versions.find((v) => v.label === paper) ?? current, ws)),
+  });
+  if (!r) return false;
+  settings = r.settings;
+  await changeVersion(r.paper);
+  save();
+  updateProjectChip();
+  refreshCode();
+  setStatus('プロジェクト設定を保存しました');
+  return true;
 }
 
 async function main() {
@@ -320,33 +334,30 @@ async function main() {
   const initial = versions.find((v) => v.label === saved?.paper) ?? versions[versions.length - 1];
   await useVersion(initial);
 
-  const select = $<HTMLSelectElement>('set-paper');
-  for (const v of versions) {
-    const opt = document.createElement('option');
-    opt.value = v.label;
-    opt.textContent = `${v.label}（Java ${v.javaVersion}）`;
-    select.append(opt);
-  }
-  select.value = current.label;
-  select.addEventListener('change', async () => {
-    captureActive();
-    await useVersion(versions.find((v) => v.label === select.value)!);
-    const keep = activePage;
-    activePage = '';
-    openPage(keep);
-    refreshCode();
-  });
-
-  bindSettings();
+  // テーマは描画の前に当てておく（ちらつかないように）
+  let themeChoice: ThemeChoice = loadThemeChoice();
+  applyTheme(themeChoice);
 
   workspace = Blockly.inject('blockly', {
     toolbox,
+    theme: blocklyThemeFor(themeChoice),
     grid: { spacing: 24, length: 3, colour: '#e2e8f0', snap: true },
     zoom: { controls: true, wheel: true, startScale: 0.9 },
     trashcan: true,
     renderer: 'zelos',
     move: { scrollbars: true, drag: true, wheel: false },
   });
+
+  const themeSelect = $<HTMLSelectElement>('set-theme');
+  themeSelect.value = themeChoice;
+  themeSelect.addEventListener('change', () => {
+    themeChoice = themeSelect.value as ThemeChoice;
+    applyTheme(themeChoice, workspace);
+  });
+  watchSystemTheme(() => themeChoice, workspace);
+
+  updateProjectChip();
+  $('btn-project').addEventListener('click', () => void openSettings('edit'));
 
   if (import.meta.env.DEV) {
     // 開発時の確認用
@@ -355,6 +366,7 @@ async function main() {
       workspace,
       generateProjectFiles,
       settings: () => settings,
+      openSettings,
       version: () => current,
       pages: () => pages,
       openPage,
@@ -482,10 +494,10 @@ async function main() {
   });
 
   const run = async (kind: 'export' | 'build') => {
-    const err = validateSettings();
-    if (err) {
-      alert(err);
-      return;
+    if (Object.keys(validateSettings(settings)).length) {
+      setStatus('プロジェクト設定に直すところがあります');
+      if (!(await openSettings('edit'))) return;
+      if (Object.keys(validateSettings(settings)).length) return;
     }
     if (!isDesktop()) {
       alert('書き出しとビルドはデスクトップアプリ版で使えます（pnpm tauri dev）。');
@@ -511,6 +523,12 @@ async function main() {
   };
   $('btn-export').addEventListener('click', () => run('export'));
   $('btn-build').addEventListener('click', () => run('build'));
+
+  // 初めて開いたときは、まずプラグインの名前などを決めてもらう
+  if (!saved) {
+    save();
+    void openSettings('new');
+  }
 }
 
 main().catch((e) => {
