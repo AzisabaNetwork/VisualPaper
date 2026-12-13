@@ -1,6 +1,6 @@
 // ひと目でチェックボックスとわかるフィールド。
 // Blockly 標準のチェックボックスはオフのとき白い四角だけになり、文字を書く欄と見分けがつかないため、
-// いつも ☐ / ☑ の印と「オン / オフ」を出し、見た目も文字の欄と変える。値は標準と同じ 'TRUE' / 'FALSE'。
+// いつも「✔ はい / ✕ いいえ」を出し、見た目も文字の欄と変える（☐ は字体によって「ロ」に見えるので使わない）。値は標準と同じ 'TRUE' / 'FALSE'。
 
 import * as Blockly from 'blockly/core';
 
@@ -35,7 +35,7 @@ export class CheckField extends Blockly.Field {
   }
 
   protected override getText_(): string {
-    return this.getValue() === 'TRUE' ? '☑ オン' : '☐ オフ';
+    return this.getValue() === 'TRUE' ? '✔ はい' : '✕ いいえ';
   }
 
   protected override showEditor_(): void {

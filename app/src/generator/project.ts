@@ -3,6 +3,7 @@
 import * as Blockly from 'blockly/core';
 import { ApiVersion } from '../api/registry';
 import { generator } from './kotlin';
+import { collectPermissions } from '../blocks/projectBlocks';
 
 export const KOTLIN_VERSION = '2.5.0';
 
@@ -12,6 +13,8 @@ export interface PluginSettings {
   packageName: string;
   description: string;
   author: string;
+  /** config.yml の初期内容（空なら config.yml を同梱しない） */
+  configYml: string;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -20,6 +23,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   packageName: 'com.example.myplugin',
   description: 'VisualPaper で作ったプラグイン',
   author: '',
+  configYml: '',
 };
 
 function indent(text: string, spaces: number): string {
@@ -45,6 +49,7 @@ export function generateMainKotlin(ws: Blockly.Workspace, settings: PluginSettin
   if (vars.length) members.push('// ---- 変数 ----\n' + vars.join('\n'));
   members.push(
     'override fun onEnable() {\n' +
+      (settings.configYml.trim() ? '    saveDefaultConfig()\n' : '') +
       '    server.pluginManager.registerEvents(this, this)\n' +
       s.enable.map((c) => indent(c.replace(/\n$/, ''), 4)).join('\n') +
       (s.enable.length ? '\n' : '') +
@@ -65,6 +70,20 @@ export function generateMainKotlin(ws: Blockly.Workspace, settings: PluginSettin
     'class PluginMain : JavaPlugin(), Listener {\n\n' +
     members.map((m) => indent(m, 4)).join('\n\n') +
     '\n}\n'
+  );
+}
+
+const yamlString = (v: string) => `'${v.replace(/'/g, "''")}'`;
+
+/** 「権限を登録」ブロックから plugin.yml の permissions を作る。 */
+function permissionsYaml(ws: Blockly.Workspace): string {
+  const perms = collectPermissions(ws);
+  if (!perms.length) return '';
+  return (
+    'permissions:\n' +
+    perms
+      .map((p) => `  ${yamlString(p.name)}:\n    description: ${yamlString(p.description)}\n    default: ${p.default === 'not op' ? "'not op'" : p.default}\n`)
+      .join('')
   );
 }
 
@@ -115,8 +134,10 @@ export function generateProjectFiles(ws: Blockly.Workspace, settings: PluginSett
         (settings.description ? `description: '${settings.description.replace(/'/g, "''")}'\n` : '') +
         (settings.author ? `author: '${settings.author.replace(/'/g, "''")}'\n` : '') +
         'libraries:\n' +
-        `  - org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}\n`,
+        `  - org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}\n` +
+        permissionsYaml(ws),
     },
+    ...(settings.configYml.trim() ? [{ path: 'src/main/resources/config.yml', content: settings.configYml.replace(/\s*$/, '\n') }] : []),
     { path: `src/main/kotlin/${pkgPath}/PluginMain.kt`, content: generateMainKotlin(ws, settings) },
   ];
 }

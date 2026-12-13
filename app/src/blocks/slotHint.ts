@@ -22,6 +22,13 @@ const HINTS: Record<string, Record<string, string>> = {
   vp_call_stmt: { TARGET: '対象' },
   vp_as: { VALUE: '値' },
   vp_is: { VALUE: '値' },
+  vp_config_get: { PATH: '設定の名前' },
+  vp_config_set: { PATH: '設定の名前', VALUE: '値' },
+  vp_list_add: { LIST: 'リスト', ITEM: '追加するもの' },
+  vp_list_remove: { LIST: 'リスト', ITEM: '取り除くもの' },
+  vp_list_contains: { LIST: 'リスト', ITEM: '探すもの' },
+  vp_list_get: { LIST: 'リスト', INDEX: '番号' },
+  vp_suggest: { LIST: '候補のリスト' },
 };
 
 /** 案内の下に添える例。 */
@@ -258,6 +265,9 @@ function hintText(block: Blockly.Block, inputName: string): string {
 /** この入れ口が空のとき、ブロックは何もしない（＝警告を出す）か。 */
 const REQUIRED: Record<string, string[]> = {
   vp_send_message: ['TARGET'],
+  vp_list_add: ['LIST'],
+  vp_list_remove: ['LIST'],
+  vp_config_set: ['PATH'],
 };
 
 /**

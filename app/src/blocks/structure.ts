@@ -10,6 +10,7 @@ import { ApiField } from './apiField';
 import { CheckField } from './checkField';
 import { eventItems, eventLabel } from './describe';
 import { outputCheck } from './types';
+import { commandSection } from './projectBlocks';
 
 export const COLOR = {
   hat: '#c2410c',
@@ -44,18 +45,18 @@ export function registerStructureBlocks() {
   Blockly.Blocks['vp_event'] = {
     init(this: Blockly.Block) {
       hat(this);
+      // イベント名はもともと「〜とき」で終わるので、後ろに「が起きたとき」は付けない
       this.appendDummyInput()
         .appendField('イベント')
         .appendField(
           new ApiField({
             title: 'イベントを選ぶ',
-            placeholder: 'イベントを選ぶ',
+            placeholder: 'いつ動くか選ぶ',
             items: () => eventItems(),
-            label: (v) => eventLabel(v),
+            label: (v) => jaEvent(v)?.name ?? eventLabel(v),
           }),
           'EVENT',
-        )
-        .appendField('が起きたとき');
+        );
       this.appendDummyInput()
         .appendField('優先度')
         .appendField(
@@ -64,7 +65,7 @@ export function registerStructureBlocks() {
           ]),
           'PRIORITY',
         )
-        .appendField('キャンセル済みなら動かない')
+        .appendField('すでにキャンセルされていたら動かない')
         .appendField(new CheckField('FALSE'), 'IGNORE_CANCELLED');
       this.appendStatementInput('DO');
       this.setTooltip(() => {
@@ -96,18 +97,35 @@ export function registerStructureBlocks() {
         .appendField('コマンド /')
         .appendField(new Blockly.FieldTextInput('hello', (v) => v.toLowerCase().replace(/[^a-z0-9_-]/g, '') || null), 'NAME')
         .appendField('が実行されたとき');
-      this.appendDummyInput().appendField('説明').appendField(new Blockly.FieldTextInput('説明を書く'), 'DESC');
+      this.appendDummyInput().appendField('説明').appendField(new Blockly.FieldTextInput('（コマンドの説明）'), 'DESC');
+      this.appendDummyInput()
+        .appendField('使える権限')
+        .appendField(new Blockly.FieldTextInput(''), 'PERMISSION')
+        .appendField('（空なら誰でも）');
       this.appendStatementInput('DO');
-      this.setTooltip('プレイヤーやコンソールがこのコマンドを実行したときに動く。中では「コマンドの実行者」「コマンドの引数」が使える。');
+      this.appendStatementInput('SUGGEST').appendField('Tab で出す候補');
+      this.setTooltip(
+        'プレイヤーやコンソールがこのコマンドを実行したときに動く。中では「コマンドの実行者」「コマンドの引数」が使える。\n' +
+          '「Tab で出す候補」に「候補として … を出す」を入れると、入力中に Tab で候補が出る。',
+      );
     },
   };
   generator.forBlock['vp_command'] = (block, gen) => {
     const g = gen as typeof generator;
+    const T = 'io.papermc.paper.command.brigadier';
     const body = g.body(block, 'DO');
-    g.sections.enable.push(
-      `registerCommand(${kotlinString(block.getFieldValue('NAME'))}, ${kotlinString(block.getFieldValue('DESC'))}, ` +
-        `io.papermc.paper.command.brigadier.BasicCommand { source, args ->\n${body}})`,
-    );
+    const suggest = g.body(block, 'SUGGEST');
+    const perm = String(block.getFieldValue('PERMISSION') ?? '').trim();
+    const I = g.INDENT;
+    let code =
+      `registerCommand(${kotlinString(block.getFieldValue('NAME'))}, ${kotlinString(block.getFieldValue('DESC'))}, object : ${T}.BasicCommand {\n` +
+      `${I}override fun execute(source: ${T}.CommandSourceStack, args: Array<String>) {\n${g.prefixLines(body, I)}${I}}\n`;
+    if (suggest.trim())
+      code +=
+        `\n${I}override fun suggest(source: ${T}.CommandSourceStack, args: Array<String>): Collection<String> {\n` +
+        `${g.prefixLines(suggest, I)}${I}${I}return emptyList()\n${I}}\n`;
+    if (perm) code += `\n${I}override fun permission(): String = ${kotlinString(perm)}\n`;
+    g.sections.enable.push(code + '})');
     return '';
   };
 
@@ -149,7 +167,7 @@ export function registerStructureBlocks() {
       const check = outputCheck(ev ?? 'org.bukkit.event.Event');
       const cur = this.outputConnection?.getCheck();
       if (JSON.stringify(cur) !== JSON.stringify(check)) this.setOutput(true, check);
-      this.setWarningText(ctx ? null : '「イベントが起きたとき」の中で使ってください。');
+      this.setWarningText(ctx ? null : '「イベント」ブロックの中で使ってください。');
     },
   };
   generator.forBlock['vp_event_this'] = () => ['event', Order.ATOMIC];
@@ -168,7 +186,7 @@ export function registerStructureBlocks() {
       if (this.isInFlyout) return;
       const ctx = nearestContext(this, ['vp_event']);
       const ev = ctx?.getFieldValue('EVENT');
-      if (!ctx) this.setWarningText('「イベントが起きたとき」の中で使ってください。');
+      if (!ctx) this.setWarningText('「イベント」ブロックの中で使ってください。');
       else if (ev && !api().get(ev)?.cancel) this.setWarningText('このイベントはキャンセルできません。');
       else this.setWarningText(null);
     },
@@ -214,15 +232,15 @@ export function registerStructureBlocks() {
   Blockly.Blocks['vp_return'] = {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
-      this.appendDummyInput().appendField('ここで処理を終わる');
+      this.appendDummyInput().appendField('ここで処理をやめる');
       this.setPreviousStatement(true);
       this.setTooltip('このブロックより後の処理を行わずに終わる。');
     },
   };
   generator.forBlock['vp_return'] = (block) => {
     const ctx = nearestContext(block);
+    if (ctx?.type === 'vp_command') return commandSection(block) === 'SUGGEST' ? 'return emptyList()\n' : 'return\n';
     const label: Record<string, string> = {
-      vp_command: '@BasicCommand',
       vp_run_later: '@Runnable',
       vp_run_timer: '@Consumer',
     };

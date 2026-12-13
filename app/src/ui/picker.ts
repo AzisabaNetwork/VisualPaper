@@ -15,6 +15,8 @@ export interface PickerOptions {
   items: PickerItem[];
   current?: string;
   emptyText?: string;
+  /** 「非推奨も表示」を出さない（非推奨という考えがない一覧用） */
+  noDeprecatedToggle?: boolean;
 }
 
 const MAX_SHOWN = 300;
@@ -42,6 +44,7 @@ export function openPicker(opts: PickerOptions): Promise<string | null> {
     const list = overlay.querySelector('.picker-list') as HTMLUListElement;
     const detail = overlay.querySelector('.picker-detail') as HTMLElement;
     titleEl.textContent = opts.title;
+    if (opts.noDeprecatedToggle) (overlay.querySelector('.picker-dep') as HTMLElement).remove();
 
     let shown: PickerItem[] = [];
     let active = 0;

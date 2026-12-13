@@ -7,6 +7,8 @@ import { registerApiBlocks } from './blocks/apiBlocks';
 import { registerPaperBlocks } from './blocks/paperBlocks';
 import { registerStructureBlocks } from './blocks/structure';
 import { registerSlotBlock, syncSlotHints } from './blocks/slotHint';
+import { registerProjectBlocks } from './blocks/projectBlocks';
+import { openTextDialog } from './ui/textDialog';
 import { toolbox } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
 import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings } from './generator/project';
@@ -15,12 +17,16 @@ import { simpleName } from './api/registry';
 import { jaEvent } from './i18n';
 import { openPicker } from './ui/picker';
 import { OutlineEntry, PagesPanel, PageView } from './ui/pagesPanel';
+import { TEMPLATES } from './templates';
+import { applyBlocklyMessages } from './i18n/blocklyMsg';
 
 Blockly.setLocale(Ja as unknown as Record<string, string>);
+applyBlocklyMessages();
 registerStructureBlocks();
 registerApiBlocks();
 registerPaperBlocks();
 registerSlotBlock();
+registerProjectBlocks();
 registerBuiltinGenerators();
 
 const STORAGE_KEY = 'visualpaper.project';
@@ -146,12 +152,60 @@ function outlineOf(page: Page): OutlineEntry[] {
       out.push({ blockId: b.id, kind: 'lifecycle', label: '有効になったとき' + off });
     } else if (b.type === 'vp_on_disable') {
       out.push({ blockId: b.id, kind: 'lifecycle', label: '無効になるとき' + off });
+    } else if (b.type === 'vp_permission') {
+      out.push({ blockId: b.id, kind: 'other', label: `権限 ${f.NAME ?? ''}` + off });
     }
   }
   return out;
 }
 
+/** テンプレートを選んで置く。今のページが空ならそこに、そうでなければ新しいページに置く。 */
+async function useTemplate() {
+  const id = await openPicker({
+    title: 'テンプレートを選ぶ',
+    noDeprecatedToggle: true,
+    items: TEMPLATES.map((t) => ({ id: t.id, title: t.title, subtitle: `使っているもの：${t.points}`, description: t.description })),
+  });
+  const t = TEMPLATES.find((x) => x.id === id);
+  if (!t) return;
+  if (t.configYml) {
+    const firstKey = t.configYml.match(/^([\w-]+):/m)?.[1];
+    const cur = settings.configYml.trim();
+    if (!cur) settings = { ...settings, configYml: t.configYml };
+    else if (firstKey && !new RegExp(`^${firstKey}:`, 'm').test(cur)) settings = { ...settings, configYml: `${cur}\n\n${t.configYml}` };
+    updateConfigButton();
+  }
+  if (workspace.getTopBlocks(false).length === 0) {
+    Blockly.Events.setGroup(true);
+    try {
+      for (const b of t.blocks()) Blockly.serialization.blocks.append(b, workspace);
+    } finally {
+      Blockly.Events.setGroup(false);
+    }
+    syncSlotHints(workspace);
+  } else {
+    captureActive();
+    const page = addPage(pages.some((p) => p.name === t.title) ? uniquePageName(t.title) : t.title);
+    page.blocks = { languageVersion: 0, blocks: t.blocks() };
+    openPage(page.id);
+  }
+  // 大きさの違うブロックが重ならないよう、縦に並べ直す
+  workspace.cleanUp();
+  workspace.scroll(0, 0);
+  setStatus(`テンプレート「${t.title}」を置きました`);
+  refreshCode();
+}
+
+function updateConfigButton() {
+  $('btn-config').classList.toggle('has-content', !!settings.configYml.trim());
+}
+
+function updateEmptyHint() {
+  $('empty-hint').classList.toggle('hidden', workspace.getTopBlocks(false).length > 0);
+}
+
 function renderPanel() {
+  updateEmptyHint();
   const views: PageView[] = pages.map((p) => ({ id: p.id, name: p.name, count: p.blocks?.blocks?.length ?? 0, outline: outlineOf(p) }));
   panel.render(views, activePage);
 }
@@ -175,6 +229,7 @@ async function moveBlockToPage(block: Blockly.BlockSvg) {
   const NEW = '__new__';
   const id = await openPicker({
     title: '移動先のページを選ぶ',
+    noDeprecatedToggle: true,
     items: [
       ...others.map((p) => ({ id: p.id, title: p.name, subtitle: `${p.blocks?.blocks?.length ?? 0} 個のまとまり` })),
       { id: NEW, title: '＋ 新しいページを作って移動', subtitle: '' },
@@ -304,6 +359,8 @@ async function main() {
       pages: () => pages,
       openPage,
       code: () => withAllPages((ws) => generateMainKotlin(ws, settings)),
+      templates: TEMPLATES,
+      generateMainKotlin,
     };
   }
 
@@ -387,6 +444,25 @@ async function main() {
     Blockly.svgResize(workspace);
     refreshCode();
   });
+
+  $('btn-template').addEventListener('click', () => void useTemplate());
+  $('btn-config').addEventListener('click', async () => {
+    const v = await openTextDialog({
+      title: 'config.yml（設定ファイルの初期内容）',
+      value: settings.configYml,
+      help:
+        'サーバーに初めて入れたとき plugins/' + settings.name + '/config.yml として置かれます。' +
+        '「設定 … の値」ブロックで読み、「設定 … を … にする」と「設定ファイルを保存する」で書き換えられます。空にすると config.yml は作りません。',
+      placeholder: '# 例\ndisabled-worlds:\n  - world_nether\nmessage: "<red>ここでは使えません"',
+    });
+    if (v === null) return;
+    settings = { ...settings, configYml: v };
+    save();
+    refreshCode();
+    updateConfigButton();
+  });
+  updateConfigButton();
+  $('btn-template-empty').addEventListener('click', () => void useTemplate());
 
   $('btn-copy').addEventListener('click', () => navigator.clipboard.writeText($('code').textContent ?? ''));
 

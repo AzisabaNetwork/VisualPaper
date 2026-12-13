@@ -16,13 +16,21 @@
       <label>Paper <select id="set-paper"></select></label>
       <div class="spacer"></div>
       <span id="status" class="status"></span>
+      <button id="btn-template">テンプレート</button>
+      <button id="btn-config" title="設定ファイル（config.yml）の初期内容を書く">config.yml</button>
       <button id="btn-code">Kotlin を表示</button>
       <button id="btn-export">書き出す</button>
       <button id="btn-build" class="primary">ビルド</button>
     </header>
     <main class="main">
       <aside id="pages" class="pages-panel"></aside>
-      <div id="blockly"></div>
+      <div class="canvas">
+        <div id="blockly"></div>
+        <div id="empty-hint" class="empty-hint hidden">
+          <p>このページはまだ空です。<br />左の「いつ動くか」からブロックを置くか、テンプレートから始めましょう。</p>
+          <button id="btn-template-empty" class="primary">テンプレートから始める</button>
+        </div>
+      </div>
       <aside id="code-panel" class="code-panel hidden">
         <div class="code-head">
           <span>PluginMain.kt（プレビュー）</span>

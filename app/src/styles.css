@@ -96,9 +96,34 @@ button:disabled {
   min-height: 0;
 }
 
+.canvas {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+}
+
 #blockly {
   flex: 1;
   min-width: 0;
+}
+
+.empty-hint {
+  position: absolute;
+  top: 40%;
+  left: calc(50% + 60px);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #475569;
+  background: rgb(255 255 255 / 90%);
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  padding: 18px 24px;
+  line-height: 1.7;
+}
+
+.empty-hint p {
+  margin: 0 0 12px;
 }
 
 .code-panel {
@@ -459,10 +484,58 @@ button:disabled {
   border-left-color: #0f766e;
 }
 
+.outline-other {
+  border-left-color: #be185d;
+  font-family: 'Cascadia Code', Consolas, monospace;
+}
+
 .pages-foot {
   font-size: 11px;
   color: #64748b;
   padding: 8px 10px;
   border-top: 1px solid #e2e8f0;
   line-height: 1.5;
+}
+
+/* ---- テキストのダイアログ（config.yml） ---- */
+
+.text-dialog {
+  height: min(560px, 86vh);
+}
+
+.text-dialog-help {
+  margin: 10px 14px 0;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.text-dialog-area {
+  flex: 1;
+  margin: 10px 14px;
+  padding: 10px;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  resize: none;
+}
+
+.text-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+
+.text-dialog-cancel {
+  background: white;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+#btn-config.has-content::after {
+  content: ' ●';
+  color: #f472b6;
 }

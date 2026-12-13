@@ -5,7 +5,7 @@ import { api } from '../api/current';
 import { ident, kotlinType, qualified } from '../api/kotlinTypes';
 import { erase, MethodRef, simpleName } from '../api/registry';
 import { castType, convert, generator, Order } from '../generator/kotlin';
-import { jaMethod } from '../i18n';
+import { jaClass, jaMethod } from '../i18n';
 import { ApiField } from './apiField';
 import { classLabel, fieldItems, methodItems, methodLabel, signature, typeItems } from './describe';
 import { COLOR } from './structure';
@@ -26,8 +26,15 @@ interface CallBlock extends Blockly.Block {
   updateShape(): void;
 }
 
+const PRIMITIVE_LABEL: Record<string, string> = {
+  int: '数', long: '数', double: '数', float: '数', short: '数', byte: '数', boolean: 'true / false', char: '文字',
+};
+
+/** 引数の欄の名前。型は日本語名があればそちら（String → テキスト など）。 */
 function argLabel(name: string, type: string, tp?: string[]): string {
-  return `${name}（${simpleName(kotlinType(type, tp))}）`;
+  const t = type.replace('...', '');
+  const label = PRIMITIVE_LABEL[t] ?? jaClass(erase(t, tp))?.name ?? simpleName(kotlinType(type, tp));
+  return `${name}（${label}${type.endsWith('...') ? '…' : ''}）`;
 }
 
 /** 選んだメソッドに合わせて引数の欄と出力の型を作り直す。 */
@@ -57,6 +64,8 @@ function updateShape(block: CallBlock) {
     const ret = block.kind === 'ctor' ? block.state.owner : ref?.member.t;
     block.setOutput(true, outputCheck(ret));
   }
+  // 日本語名（「テレポートさせる」など）は動詞なので「を実行」はいらない
+  block.getInput('TAIL')?.setVisible(!(ref && jaMethod(ref.owner, ref.key)));
   block.setWarningText(block.state.key && !ref ? `この Paper バージョンには ${block.state.key} がありません。` : null);
 }
 
@@ -99,8 +108,8 @@ function defineInstanceCall(type: string, isStatement: boolean) {
         .appendField('の')
         .appendField(
           new ApiField({
-            title: 'メソッドを選ぶ',
-            placeholder: 'メソッドを選ぶ',
+            title: isStatement ? 'することを選ぶ' : '取り出すものを選ぶ',
+            placeholder: isStatement ? 'することを選ぶ' : '何を取り出すか選ぶ',
             emptyText: '左に値をつなぐと、その値で使えるメソッドが出ます。型がわからない値は「〜として扱う」で型を決めてください。',
             items: (b) => {
               const t = typeOfInput(b, 'TARGET');
@@ -193,8 +202,8 @@ function defineClassCall(type: string, kind: 'static' | 'ctor', isStatement: boo
       head.appendField(kind === 'ctor' ? 'を新しく作る' : 'の');
       head.appendField(
         new ApiField({
-          title: kind === 'ctor' ? '作り方（コンストラクタ）を選ぶ' : 'メソッドを選ぶ',
-          placeholder: kind === 'ctor' ? '作り方を選ぶ' : 'メソッドを選ぶ',
+          title: kind === 'ctor' ? '作り方（コンストラクタ）を選ぶ' : '使う機能（メソッド）を選ぶ',
+          placeholder: kind === 'ctor' ? '作り方を選ぶ' : '機能を選ぶ',
           emptyText: '先にクラスを選んでください。',
           items: (b) => {
             const owner = (b as CallBlock).state.owner;
