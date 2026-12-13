@@ -8,6 +8,7 @@ import { registerPaperBlocks } from './blocks/paperBlocks';
 import { registerStructureBlocks } from './blocks/structure';
 import { registerSlotBlock, syncSlotHints } from './blocks/slotHint';
 import { registerProjectBlocks } from './blocks/projectBlocks';
+import { defsFromJson, defsFromWorkspace, registerFunctionBlocks, setFunctionProvider, syncFunctionCalls } from './blocks/functionBlocks';
 import { openTextDialog } from './ui/textDialog';
 import { openProjectDialog } from './ui/projectDialog';
 import { applyTheme, blocklyThemeFor, loadThemeChoice, ThemeChoice, watchSystemTheme } from './ui/theme';
@@ -29,6 +30,7 @@ registerApiBlocks();
 registerPaperBlocks();
 registerSlotBlock();
 registerProjectBlocks();
+registerFunctionBlocks();
 registerBuiltinGenerators();
 
 const STORAGE_KEY = 'visualpaper.project';
@@ -37,6 +39,12 @@ type BlocksState = { languageVersion?: number; blocks?: Blockly.serialization.bl
 type VariablesState = object[];
 
 /** ブロックを置く 1 枚のページ。大きなプロジェクトは機能ごとにページを分ける。 */
+/** 入れ口の案内と、処理（関数）の呼び出しの形を合わせる。 */
+function syncWorkspace() {
+  syncSlotHints(workspace);
+  syncFunctionCalls(workspace);
+}
+
 interface Page {
   id: string;
   name: string;
@@ -106,7 +114,7 @@ function openPage(id: string, focusBlock?: string) {
       setStatus('このページのブロックの一部を読み込めませんでした');
     }
     workspace.clearUndo();
-    syncSlotHints(workspace);
+    syncWorkspace();
     const first = workspace.getTopBlocks(true)[0];
     if (!focusBlock && first) workspace.scroll(-first.getRelativeToSurfaceXY().x * workspace.scale + 40, -first.getRelativeToSurfaceXY().y * workspace.scale + 40);
     save();
@@ -154,6 +162,8 @@ function outlineOf(page: Page): OutlineEntry[] {
       out.push({ blockId: b.id, kind: 'lifecycle', label: '有効になったとき' + off });
     } else if (b.type === 'vp_on_disable') {
       out.push({ blockId: b.id, kind: 'lifecycle', label: '無効になるとき' + off });
+    } else if (b.type === 'vp_function') {
+      out.push({ blockId: b.id, kind: 'function', label: `処理 ${f.NAME ?? ''}` + off });
     } else if (b.type === 'vp_permission') {
       out.push({ blockId: b.id, kind: 'other', label: `権限 ${f.NAME ?? ''}` + off });
     }
@@ -184,7 +194,7 @@ async function useTemplate() {
     } finally {
       Blockly.Events.setGroup(false);
     }
-    syncSlotHints(workspace);
+    syncWorkspace();
   } else {
     captureActive();
     const page = addPage(pages.some((p) => p.name === t.title) ? uniquePageName(t.title) : t.title);
@@ -386,6 +396,11 @@ async function main() {
   }
   const startPage = pageOf(saved?.activePage ?? '')?.id ?? pages[0].id;
 
+  // 処理（関数）の定義は全ページから集める（表示中のページはワークスペースから）
+  setFunctionProvider(() => [
+    ...pages.filter((p) => p.id !== activePage).flatMap((p) => defsFromJson(p.blocks?.blocks)),
+    ...defsFromWorkspace(workspace),
+  ]);
   registerContextMenu();
   panel = new PagesPanel($('pages'), {
     open: (id) => openPage(id),
@@ -435,7 +450,7 @@ async function main() {
   });
   openPage(startPage);
   workspace.addChangeListener((e) => {
-    if (!e.isUiEvent) syncSlotHints(workspace);
+    if (!e.isUiEvent) syncWorkspace();
   });
 
   let timer: number | undefined;

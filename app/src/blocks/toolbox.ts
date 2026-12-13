@@ -99,6 +99,20 @@ export const toolbox = {
         { kind: 'block', type: 'vp_permission' },
       ],
     },
+    {
+      kind: 'category',
+      name: '処理（使い回し）',
+      colour: '#0369a1',
+      contents: [
+        { kind: 'label', text: '同じ処理に名前を付けて、何か所からでも使う' },
+        { kind: 'block', type: 'vp_function' },
+        { kind: 'block', type: 'vp_fn_call' },
+        { kind: 'block', type: 'vp_fn_call_value' },
+        { kind: 'label', text: '「処理 ○ を定義」の中で' },
+        { kind: 'block', type: 'vp_fn_param' },
+        { kind: 'block', type: 'vp_fn_return' },
+      ],
+    },
     { kind: 'sep' },
     {
       kind: 'category',

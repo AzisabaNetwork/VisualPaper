@@ -550,6 +550,10 @@ button:disabled {
   border-left-color: #0f766e;
 }
 
+.outline-function {
+  border-left-color: #0369a1;
+}
+
 .outline-other {
   border-left-color: #be185d;
   font-family: 'Cascadia Code', Consolas, monospace;
@@ -780,4 +784,18 @@ pattern line {
   flex: 1;
   font-size: 12px;
   color: var(--danger);
+}
+
+/* 押すと何かする欄（＋ 引数を追加・✕） */
+.vp-click > rect,
+.vp-click > .blocklyFieldRect {
+  fill: rgb(255 255 255 / 18%) !important;
+  stroke: rgb(255 255 255 / 60%) !important;
+  stroke-dasharray: 3 2;
+}
+
+.vp-click .blocklyText,
+.vp-click .blocklyFieldText {
+  fill: #fff !important;
+  font-weight: 700;
 }

@@ -3,7 +3,7 @@
 export interface OutlineEntry {
   blockId: string;
   label: string;
-  kind: 'event' | 'command' | 'lifecycle' | 'other';
+  kind: 'event' | 'command' | 'lifecycle' | 'function' | 'other';
 }
 
 export interface PageView {

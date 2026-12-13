@@ -9,6 +9,7 @@ import { openPicker, PickerItem } from '../ui/picker';
 import { classLabel, methodLabel, signature } from './describe';
 import { nearestContext } from './structure';
 import { isSlot, outputCheck, realTarget, SLOT_TYPE } from './types';
+import { functionSuggestions } from './functionBlocks';
 
 /** 入れ口ごとの案内（何を入れるところか）。ここにない入れ口は入れられる型から決める。 */
 const HINTS: Record<string, Record<string, string>> = {
@@ -29,6 +30,7 @@ const HINTS: Record<string, Record<string, string>> = {
   vp_list_contains: { LIST: 'リスト', ITEM: '探すもの' },
   vp_list_get: { LIST: 'リスト', INDEX: '番号' },
   vp_suggest: { LIST: '候補のリスト' },
+  vp_fn_return: { VALUE: '返す値' },
 };
 
 /** 案内の下に添える例。 */
@@ -59,6 +61,10 @@ class SlotHintField extends Blockly.Field {
   override EDITABLE = true;
   override SERIALIZABLE = false;
   CURSOR = 'pointer';
+
+  override isSerializable() {
+    return false;
+  }
 
   constructor() {
     super('▼ 選ぶ');
@@ -210,6 +216,9 @@ function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[]
       });
   }
 
+  // 処理の引数・処理の結果
+  out.push(...functionSuggestions(block, (t) => fits(check, t)));
+
   // 変数
   for (const v of block.workspace.getVariableMap().getAllVariables())
     out.push({ id: `var:${v.getId()}`, title: `変数「${v.getName()}」`, subtitle: '変数', state: { type: 'variables_get', fields: { VAR: { id: v.getId() } } } });
@@ -246,6 +255,9 @@ async function suggest(block: Blockly.Block, inputName: string) {
 
 /** 入れ口の名前（「送る相手」「プレイヤー」など）。 */
 function hintLabel(block: Blockly.Block, inputName: string): string {
+  // ブロック自身が入れ口の名前を知っている場合（処理の引数など）
+  const own = (block as Blockly.Block & { slotLabel?: (n: string) => string | undefined }).slotLabel?.(inputName);
+  if (own) return own;
   const named = HINTS[block.type]?.[inputName];
   if (named) return named;
   const check = block.getInput(inputName)?.connection?.getCheck();

@@ -21,7 +21,7 @@ export const COLOR = {
   code: '#475569',
 };
 
-const CONTEXT_TYPES = ['vp_event', 'vp_command', 'vp_on_enable', 'vp_on_disable', 'vp_run_later', 'vp_run_timer'];
+const CONTEXT_TYPES = ['vp_event', 'vp_command', 'vp_on_enable', 'vp_on_disable', 'vp_run_later', 'vp_run_timer', 'vp_function'];
 
 /** 一番近い「文脈」ブロック（イベント・コマンド・タイマーなど）。 */
 export function nearestContext(block: Blockly.Block, types = CONTEXT_TYPES): Blockly.Block | null {
@@ -240,6 +240,13 @@ export function registerStructureBlocks() {
   generator.forBlock['vp_return'] = (block) => {
     const ctx = nearestContext(block);
     if (ctx?.type === 'vp_command') return commandSection(block) === 'SUGGEST' ? 'return emptyList()\n' : 'return\n';
+    if (ctx?.type === 'vp_function') {
+      // 値を返す処理を途中でやめるときは、返す値がないので null（なんでも）か例外
+      const ret = (ctx as Blockly.Block & { state?: { ret: string | null } }).state?.ret;
+      if (!ret) return 'return\n';
+      if (ret === 'java.lang.Object') return 'return null\n';
+      return 'throw IllegalStateException("処理が値を返さずに終わりました")\n';
+    }
     const label: Record<string, string> = {
       vp_run_later: '@Runnable',
       vp_run_timer: '@Consumer',

@@ -107,7 +107,7 @@ export function generateMainKotlin(ws: Blockly.Workspace, settings: PluginSettin
   generator.init(ws);
   for (const block of ws.getTopBlocks(true)) {
     if (!block.isEnabled()) continue;
-    if (['vp_event', 'vp_command', 'vp_on_enable', 'vp_on_disable'].includes(block.type)) {
+    if (['vp_event', 'vp_command', 'vp_on_enable', 'vp_on_disable', 'vp_function'].includes(block.type)) {
       generator.blockToCode(block, true);
     }
   }

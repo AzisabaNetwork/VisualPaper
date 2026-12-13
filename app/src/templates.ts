@@ -114,6 +114,28 @@ const permission = (name: string, desc: string, def = 'op'): State => ({ type: '
 
 // ---------- テンプレート ----------
 
+// 処理（関数）
+interface FnSpec {
+  id: string;
+  name: string;
+  params: { id: string; name: string; type: string }[];
+  ret: string | null;
+}
+const STRING = 'java.lang.String';
+function fnDef(def: FnSpec, x: number, y: number, ...body: State[]): State {
+  return { type: 'vp_function', x, y, fields: { NAME: def.name }, extraState: { ...def }, inputs: body.length ? { DO: { block: chain(...body) } } : undefined };
+}
+const fnParam = (def: FnSpec, i: number): State => ({ type: 'vp_fn_param', fields: { PARAM: def.params[i].id }, extraState: { type: def.params[i].type } });
+const fnReturn = (v: State): State => ({ type: 'vp_fn_return', inputs: { VALUE: { block: v } } });
+function fnCall(def: FnSpec, args: State[], asValue = false): State {
+  return {
+    type: asValue ? 'vp_fn_call_value' : 'vp_fn_call',
+    fields: { FN: def.id },
+    extraState: { fn: def.id, def },
+    inputs: Object.fromEntries(args.map((a, i) => [`ARG${i}`, { block: a }])),
+  };
+}
+
 export const TEMPLATES: Template[] = [
   {
     id: 'no-drop-config',
@@ -279,6 +301,38 @@ export const TEMPLATES: Template[] = [
           }),
         );
       return [guard('org.bukkit.event.block.BlockBreakEvent', 40, '壊せ'), guard('org.bukkit.event.block.BlockPlaceEvent', 300, '置け')];
+    },
+  },
+  {
+    id: 'functions',
+    title: '同じ処理を「処理」にまとめて使い回す',
+    description:
+      '「お知らせを送る」「あいさつ文」の 2 つの処理を作り、参加したときと /hello コマンドの両方から呼びます。メッセージの見た目を変えたいときは、処理の中を 1 か所直すだけで済みます。',
+    points: '処理の定義・引数・結果を返す・処理を実行',
+    blocks: () => {
+      const notice: FnSpec = {
+        id: 'tpl_notice',
+        name: 'お知らせを送る',
+        params: [
+          { id: 'tpl_to', name: '相手', type: PLAYER },
+          { id: 'tpl_msg', name: '内容', type: STRING },
+        ],
+        ret: null,
+      };
+      const greeting: FnSpec = { id: 'tpl_greet', name: 'あいさつ文', params: [{ id: 'tpl_name', name: '名前', type: STRING }], ret: STRING };
+      const ev = 'org.bukkit.event.player.PlayerJoinEvent';
+      return [
+        fnDef(notice, 40, 40, send(fnParam(notice, 0), join('<gold>[お知らせ] <white>', fnParam(notice, 1)))),
+        fnDef(greeting, 40, 220, fnReturn(join('ようこそ、', fnParam(greeting, 0), ' さん！'))),
+        onEvent(ev, 520, 40, fnCall(notice, [eventPlayer(ev), fnCall(greeting, [get(PLAYER, 'getName()', eventPlayer(ev))], true)])),
+        command(
+          'hello',
+          'あいさつを送る',
+          520,
+          240,
+          ifThen(isPlayer(sender()), fnCall(notice, [asPlayer(sender()), text('こんにちは！')])),
+        ),
+      ];
     },
   },
   {
