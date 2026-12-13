@@ -43,6 +43,15 @@ const SECTIONS: { title: string; fields: FieldDef[]; advanced?: boolean }[] = [
         placeholder: 'net.azisaba.myplugin',
         hint: '他のプラグインと被らない名前。所属のドメインを逆にして、最後にプラグイン名を付けるのが普通（例：net.azisaba.myplugin）。',
       },
+      {
+        key: 'language',
+        label: '言語',
+        options: [
+          ['kotlin', 'Kotlin（おすすめ）'],
+          ['java', 'Java'],
+        ],
+        hint: '生成するコードの言語。あとから切り替えても、置いたブロックはそのまま使える。',
+      },
     ],
   },
   {

@@ -12,9 +12,11 @@ import { defsFromJson, defsFromWorkspace, registerFunctionBlocks, setFunctionPro
 import { openTextDialog } from './ui/textDialog';
 import { openProjectDialog } from './ui/projectDialog';
 import { applyTheme, blocklyThemeFor, loadThemeChoice, ThemeChoice, watchSystemTheme } from './ui/theme';
-import { toolbox } from './blocks/toolbox';
+import { toolboxFor } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
-import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings, pluginYml, validateSettings } from './generator/project';
+import { registerJavaBuiltinGenerators } from './generator/javaBuiltins';
+import { Lang, LANGS, setLang } from './generator/lang';
+import { DEFAULT_SETTINGS, generateMain, generateProjectFiles, PluginSettings, pluginYml, validateSettings } from './generator/project';
 import { buildPlugin, exportProject, isDesktop } from './desktop';
 import { simpleName } from './api/registry';
 import { jaEvent } from './i18n';
@@ -32,6 +34,7 @@ registerSlotBlock();
 registerProjectBlocks();
 registerFunctionBlocks();
 registerBuiltinGenerators();
+registerJavaBuiltinGenerators();
 
 const STORAGE_KEY = 'visualpaper.project';
 
@@ -295,7 +298,7 @@ function refreshCode() {
   const panel = $('code-panel');
   if (panel.classList.contains('hidden')) return;
   try {
-    $('code').textContent = withAllPages((ws) => generateMainKotlin(ws, settings));
+    $('code').textContent = withAllPages((ws) => generateMain(ws, settings));
   } catch (e) {
     $('code').textContent = `コードを作れませんでした:\n${e}`;
   }
@@ -304,7 +307,7 @@ function refreshCode() {
 /** 上のバーのプロジェクト名の表示。 */
 function updateProjectChip() {
   $('chip-name').textContent = settings.name;
-  $('chip-meta').textContent = `${settings.version} · Paper ${current.label}`;
+  $('chip-meta').textContent = `${settings.version} · Paper ${current.label} · ${LANGS[settings.language].name}`;
 }
 
 /** Paper のバージョンを切り替え、今のページをそのバージョンの API で読み直す。 */
@@ -328,8 +331,10 @@ async function openSettings(mode: 'new' | 'edit') {
       withAllPages((ws) => pluginYml(s, versions.find((v) => v.label === paper) ?? current, ws)),
   });
   if (!r) return false;
+  const prevLang = settings.language;
   settings = r.settings;
   await changeVersion(r.paper);
+  if (settings.language !== prevLang) changeLanguage(settings.language);
   save();
   updateProjectChip();
   refreshCode();
@@ -337,10 +342,31 @@ async function openSettings(mode: 'new' | 'edit') {
   return true;
 }
 
+/** 出力する言語を切り替える（ツールボックスとブロックの表示を作り直す）。 */
+function changeLanguage(l: Lang) {
+  setLang(l);
+  workspace.updateToolbox(toolboxFor(l));
+  captureActive();
+  const keep = activePage;
+  activePage = '';
+  openPage(keep);
+  updateLangLabels();
+}
+
+/** 言語に合わせてボタンやコード欄の表示を変える。 */
+function updateLangLabels() {
+  const l = LANGS[settings.language];
+  const hidden = $('code-panel').classList.contains('hidden');
+  $('btn-code').textContent = `${l.name} を${hidden ? '表示' : '隠す'}`;
+  $('code-title').textContent = `${l.mainFile}（プレビュー）`;
+}
+
 async function main() {
   versions = await ApiRegistry.listVersions();
   const saved = load();
   if (saved) settings = { ...DEFAULT_SETTINGS, ...saved.settings };
+  if (!(settings.language in LANGS)) settings.language = DEFAULT_SETTINGS.language;
+  setLang(settings.language);
   const initial = versions.find((v) => v.label === saved?.paper) ?? versions[versions.length - 1];
   await useVersion(initial);
 
@@ -349,7 +375,7 @@ async function main() {
   applyTheme(themeChoice);
 
   workspace = Blockly.inject('blockly', {
-    toolbox,
+    toolbox: toolboxFor(settings.language),
     theme: blocklyThemeFor(themeChoice),
     grid: { spacing: 24, length: 3, colour: '#e2e8f0', snap: true },
     zoom: { controls: true, wheel: true, startScale: 0.9 },
@@ -367,6 +393,7 @@ async function main() {
   watchSystemTheme(() => themeChoice, workspace);
 
   updateProjectChip();
+  updateLangLabels();
   $('btn-project').addEventListener('click', () => void openSettings('edit'));
 
   if (import.meta.env.DEV) {
@@ -380,9 +407,9 @@ async function main() {
       version: () => current,
       pages: () => pages,
       openPage,
-      code: () => withAllPages((ws) => generateMainKotlin(ws, settings)),
+      code: () => withAllPages((ws) => generateMain(ws, settings)),
       templates: TEMPLATES,
-      generateMainKotlin,
+      generateMain,
     };
   }
 
@@ -467,7 +494,7 @@ async function main() {
   $('btn-code').addEventListener('click', () => {
     const panel = $('code-panel');
     panel.classList.toggle('hidden');
-    $('btn-code').textContent = panel.classList.contains('hidden') ? 'Kotlin を表示' : 'Kotlin を隠す';
+    updateLangLabels();
     Blockly.svgResize(workspace);
     refreshCode();
   });

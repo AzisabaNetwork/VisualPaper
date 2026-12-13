@@ -2,7 +2,7 @@
 
 ## 目標
 - 日本語ネイティブ：ブロック名・説明・イベントの説明（いつ発生するか、何が取れるか）がすべて日本語。
-- 出力は Kotlin。Gradle（Kotlin DSL）プロジェクトを生成してビルドし、jar を出す。
+- 出力は Kotlin か Java（プロジェクトごとに選ぶ）。Gradle（Kotlin DSL）プロジェクトを生成してビルドし、jar を出す。
 - Paper の API を何でも呼べる（任意のクラス・メソッド・コンストラクタ・定数）。
 - 対象 Paper バージョンをプロジェクトごとに切り替えられる（1.21.11 以上）。
 - 軽くてモダン：Tauri v2 + TypeScript + Blockly。
@@ -12,7 +12,7 @@
 app/                 Tauri アプリ
   src/               フロントエンド（Vite + TypeScript + Blockly）
     blocks/          ブロック定義
-    generator/       Kotlin コードジェネレータ
+    generator/       Kotlin / Java コードジェネレータ（共通部分は base.ts）
     api/             API メタデータの読み込み・型階層
     i18n/            日本語テキスト
   src-tauri/         Rust 側（ファイル保存、JDK 自動取得、Gradle ビルド実行）
@@ -25,7 +25,7 @@ i18n/ja/             イベント・クラス・メソッドの日本語説明�
 ## API メタデータ
 - `tools/api-extractor` が Maven リポジトリ（repo.papermc.io）から `paper-api-<ver>.jar` と `-javadoc.jar` を取得。
 - クラスごとに：名前、種類（class/interface/enum/record）、親クラス・インタフェース、総称型、
-  public メソッド（引数名・総称型付きの型・static・deprecated）、public フィールド、コンストラクタ、
+  public メソッド（引数名・総称型付きの型・static・deprecated・検査例外を投げるか）、public フィールド、コンストラクタ、
   javadoc の要約（英語）、イベントかどうか（`getHandlerList` を持つ Event のサブクラス）、キャンセル可能か。
 - 推移的な親型一覧も出しておき、Blockly の接続チェック（型が合うブロックだけつながる）に使う。
 
@@ -43,6 +43,16 @@ i18n/ja/             イベント・クラス・メソッドの日本語説明�
   jvmToolchain は Paper のバージョンから決定（1.21.x → 21、26.x → 25）。
 - kotlin-stdlib は jar に同梱せず、`plugin.yml` の `libraries:` で Paper に読み込ませる（jar が軽い）。
 - Java の値を Kotlin で扱う際の型変換は、生成側で明示的なキャスト（`as T`）を入れて吸収する。
+
+## Java 出力
+- 同じブロックから Java も生成する。各ブロックは `generator`（Kotlin）と `javaGen`（Java）の両方に生成関数を持つ。
+- `build.gradle.kts`：`java` プラグイン、`options.release` で Paper の Java バージョンに合わせる。ソースは UTF-8。
+- 変数は `Object` 型のフィールド。値を使うときに型へ変換する（数値は `((Number) x).intValue()` など、
+  それ以外は `(T) (Object) x` と一度 Object を通して、どんな型からでもキャストできるようにする）。
+- プリミティブ（`int` など）を返すメソッドの結果にメソッドを呼ぶときは、箱型にキャストしてから呼ぶ。
+- 検査例外を投げるメソッド（API メタデータの `x`）は `unchecked(() -> ...)` で包んで呼ぶ。
+- Java 特有のコンパイルエラーを避ける：入れ子のタイマーのラムダ引数は一意な名前にする、
+  `while (true)` のような定数条件は `Boolean.valueOf(...)` で包む（到達できない文のエラー対策）。
 
 ## ビルド
 - 初回ビルド時に Rust 側が Adoptium（Temurin）JDK 25 を自動ダウンロード（アプリのデータフォルダ）。

@@ -2,9 +2,12 @@
 
 import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
-import { ident, kotlinType, qualified } from '../api/kotlinTypes';
+import { ident, qualified } from '../api/kotlinTypes';
 import { erase, MethodRef, simpleName } from '../api/registry';
+import { PluginGenerator } from '../generator/base';
+import { javaCastType, javaGen, JOrder } from '../generator/java';
 import { castType, convert, generator, Order } from '../generator/kotlin';
+import { typeLabel } from '../generator/lang';
 import { jaClass, jaMethod } from '../i18n';
 import { ApiField } from './apiField';
 import { classLabel, fieldItems, methodItems, methodLabel, signature, typeItems } from './describe';
@@ -33,7 +36,7 @@ const PRIMITIVE_LABEL: Record<string, string> = {
 /** 引数の欄の名前。型は日本語名があればそちら（String → テキスト など）。 */
 function argLabel(name: string, type: string, tp?: string[]): string {
   const t = type.replace('...', '');
-  const label = PRIMITIVE_LABEL[t] ?? jaClass(erase(t, tp))?.name ?? simpleName(kotlinType(type, tp));
+  const label = PRIMITIVE_LABEL[t] ?? jaClass(erase(t, tp))?.name ?? simpleName(typeLabel(type, tp));
   return `${name}（${label}${type.endsWith('...') ? '…' : ''}）`;
 }
 
@@ -69,8 +72,8 @@ function updateShape(block: CallBlock) {
   block.setWarningText(block.state.key && !ref ? `この Paper バージョンには ${block.state.key} がありません。` : null);
 }
 
-function callArgs(block: Blockly.Block, ref: MethodRef): string {
-  return (ref.member.p ?? []).map(([, t], i) => generator.valueAs(block, `ARG${i}`, t, ref.member.tp)).join(', ');
+function callArgs(block: Blockly.Block, ref: MethodRef, gen: Pick<PluginGenerator, 'valueAs'> = generator): string {
+  return (ref.member.p ?? []).map(([, t], i) => gen.valueAs(block, `ARG${i}`, t, ref.member.tp)).join(', ');
 }
 
 function callTooltip(block: CallBlock): string {
@@ -162,6 +165,14 @@ function defineInstanceCall(type: string, isStatement: boolean) {
     const target = convert(targetCode, typeOfInput(block, 'TARGET'), ref.owner);
     const code = `${target}.${ident(ref.member.n)}(${callArgs(block, ref)})`;
     return isStatement ? code + '\n' : [code, Order.POSTFIX];
+  };
+  javaGen.forBlock[type] = (block) => {
+    const b = block as CallBlock;
+    const ref = b.findRef();
+    if (!ref) return isStatement ? '' : ['null', JOrder.ATOMIC];
+    const target = javaGen.receiver(block, 'TARGET', ref.owner);
+    const code = javaGen.guard(ref.member, `${target}.${ref.member.n}(${callArgs(block, ref, javaGen)})`, isStatement);
+    return isStatement ? code + ';\n' : [code, JOrder.POSTFIX];
   };
 }
 
@@ -255,6 +266,16 @@ function defineClassCall(type: string, kind: 'static' | 'ctor', isStatement: boo
     }
     return isStatement ? code + '\n' : [code, Order.POSTFIX];
   };
+  javaGen.forBlock[type] = (block) => {
+    const b = block as CallBlock;
+    const ref = b.findRef();
+    if (!ref) return isStatement ? '' : ['null', JOrder.ATOMIC];
+    const args = callArgs(block, ref, javaGen);
+    // 総称型のクラスは raw 型で作る（型引数は Kotlin 版の Any? と同じく決めない）
+    const call = kind === 'ctor' ? `new ${ref.owner}(${args})` : `${ref.owner}.${ref.member.n}(${args})`;
+    const code = javaGen.guard(ref.member, call, isStatement);
+    return isStatement ? code + ';\n' : [code, JOrder.POSTFIX];
+  };
 }
 
 // ---------- 定数（static フィールド・enum） ----------
@@ -315,6 +336,12 @@ function defineConstant() {
     if (!owner || !field) return ['null', Order.ATOMIC];
     return [`${qualified(owner)}.${ident(field)}`, Order.POSTFIX];
   };
+  javaGen.forBlock['vp_constant'] = (block) => {
+    const owner = block.getFieldValue('CLASS');
+    const field = block.getFieldValue('FIELD');
+    if (!owner || !field) return ['null', JOrder.ATOMIC];
+    return [`${owner}.${field}`, JOrder.POSTFIX];
+  };
 }
 
 // ---------- 型として扱う / 型か調べる ----------
@@ -354,6 +381,13 @@ function defineTypeBlocks() {
     if (!t) return [v, Order.AS];
     return [`(${v} as ${castType(t)})`, Order.ATOMIC];
   };
+  javaGen.forBlock['vp_as'] = (block) => {
+    const t = block.getFieldValue('TYPE');
+    const v = javaGen.valueToCode(block, 'VALUE', JOrder.NONE) || 'null';
+    if (!t) return [v, JOrder.NONE];
+    // 一度 Object にすると、どんな型からでもキャストできる（違えば実行時にエラー）
+    return [`((${javaCastType(t)}) (Object) (${v}))`, JOrder.ATOMIC];
+  };
 
   Blockly.Blocks['vp_is'] = {
     init(this: Blockly.Block) {
@@ -370,6 +404,12 @@ function defineTypeBlocks() {
     const v = generator.valueToCode(block, 'VALUE', Order.NAMED_CHECKS) || 'null';
     if (!t) return ['false', Order.ATOMIC];
     return [`(${v} is ${castType(erase(t))})`, Order.ATOMIC];
+  };
+  javaGen.forBlock['vp_is'] = (block) => {
+    const t = block.getFieldValue('TYPE');
+    const v = javaGen.valueToCode(block, 'VALUE', JOrder.NONE) || 'null';
+    if (!t) return ['false', JOrder.ATOMIC];
+    return [`((Object) (${v}) instanceof ${javaCastType(t)})`, JOrder.ATOMIC];
   };
 }
 

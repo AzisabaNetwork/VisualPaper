@@ -1,6 +1,7 @@
 // 本格的なプラグインに要るもの：設定ファイル（config.yml）・リスト操作・Tab 補完・権限。
 
 import * as Blockly from 'blockly/core';
+import { javaGen, javaString, JOrder } from '../generator/java';
 import { generator, kotlinString, Order } from '../generator/kotlin';
 import { outputCheck } from './types';
 
@@ -36,13 +37,13 @@ export function commandSection(block: Blockly.Block): 'DO' | 'SUGGEST' | null {
 
 // ---------- 設定ファイル（config.yml） ----------
 
-const CONFIG_KINDS: [string, string, string, string][] = [
-  // [表示, 値, Kotlin, 出力の型]
-  ['テキスト', 'STRING', 'config.getString(%) ?: ""', 'java.lang.String'],
-  ['整数', 'INT', 'config.getInt(%)', 'java.lang.Integer'],
-  ['小数', 'DOUBLE', 'config.getDouble(%)', 'java.lang.Double'],
-  ['true / false', 'BOOLEAN', 'config.getBoolean(%)', 'java.lang.Boolean'],
-  ['テキストのリスト', 'STRING_LIST', 'config.getStringList(%)', 'java.util.List'],
+const CONFIG_KINDS: [string, string, string, string, string][] = [
+  // [表示, 値, Kotlin, 出力の型, Java]
+  ['テキスト', 'STRING', 'config.getString(%) ?: ""', 'java.lang.String', 'getConfig().getString(%, "")'],
+  ['整数', 'INT', 'config.getInt(%)', 'java.lang.Integer', 'getConfig().getInt(%)'],
+  ['小数', 'DOUBLE', 'config.getDouble(%)', 'java.lang.Double', 'getConfig().getDouble(%)'],
+  ['true / false', 'BOOLEAN', 'config.getBoolean(%)', 'java.lang.Boolean', 'getConfig().getBoolean(%)'],
+  ['テキストのリスト', 'STRING_LIST', 'config.getStringList(%)', 'java.util.List', 'getConfig().getStringList(%)'],
 ];
 
 const kindOf = (v: string) => CONFIG_KINDS.find(([, k]) => k === v) ?? CONFIG_KINDS[0];
@@ -89,6 +90,10 @@ function defineConfig() {
     const path = generator.valueAs(block, 'PATH', 'java.lang.String');
     return [`(${kind[2].replace('%', path)})`, Order.ATOMIC];
   };
+  javaGen.forBlock['vp_config_get'] = (block) => {
+    const kind = kindOf(block.getFieldValue('KIND'));
+    return [kind[4].replace('%', javaGen.valueAs(block, 'PATH', 'java.lang.String')), JOrder.POSTFIX];
+  };
 
   Blockly.Blocks['vp_config_set'] = {
     init(this: Blockly.Block) {
@@ -105,6 +110,11 @@ function defineConfig() {
     const value = generator.valueToCode(block, 'VALUE', Order.NONE) || 'null';
     return `config.set(${path}, ${value})\n`;
   };
+  javaGen.forBlock['vp_config_set'] = (block) => {
+    const path = javaGen.valueAs(block, 'PATH', 'java.lang.String');
+    const value = javaGen.valueToCode(block, 'VALUE', JOrder.NONE) || 'null';
+    return `getConfig().set(${path}, ${value});\n`;
+  };
 
   Blockly.Blocks['vp_config_save'] = {
     init(this: Blockly.Block) {
@@ -114,6 +124,7 @@ function defineConfig() {
     },
   };
   generator.forBlock['vp_config_save'] = () => 'saveConfig()\n';
+  javaGen.forBlock['vp_config_save'] = () => 'saveConfig();\n';
 
   Blockly.Blocks['vp_config_reload'] = {
     init(this: Blockly.Block) {
@@ -123,6 +134,7 @@ function defineConfig() {
     },
   };
   generator.forBlock['vp_config_reload'] = () => 'reloadConfig()\n';
+  javaGen.forBlock['vp_config_reload'] = () => 'reloadConfig();\n';
 }
 
 // ---------- 権限（plugin.yml） ----------
@@ -154,6 +166,7 @@ function definePermission() {
     },
   };
   generator.forBlock['vp_permission'] = () => '';
+  javaGen.forBlock['vp_permission'] = () => '';
 }
 
 /** ワークスペースにある「権限を登録」ブロック。 */
@@ -173,6 +186,26 @@ export function collectPermissions(ws: Blockly.Workspace): PermissionDecl[] {
 function defineLists() {
   const listCode = (block: Blockly.Block) => generator.valueToCode(block, 'LIST', Order.AS) || 'mutableListOf<Any?>()';
   const itemCode = (block: Blockly.Block) => generator.valueToCode(block, 'ITEM', Order.NONE) || 'null';
+  // Java：変数は Object なので、一度 Object を通してからリストとして扱う
+  const jList = (block: Blockly.Block, type = 'java.util.List') =>
+    `((${type}<Object>) (Object) ${javaGen.valueToCode(block, 'LIST', JOrder.PREFIX) || 'new java.util.ArrayList<Object>()'})`;
+  const jItem = (block: Blockly.Block) => javaGen.valueToCode(block, 'ITEM', JOrder.NONE) || 'null';
+  javaGen.forBlock['vp_list_add'] = (block) => `${jList(block)}.add(${jItem(block)});\n`;
+  javaGen.forBlock['vp_list_remove'] = (block) => `${jList(block)}.remove((Object) ${jItem(block)});\n`;
+  javaGen.forBlock['vp_list_contains'] = (block) => [`${jList(block, 'java.util.Collection')}.contains(${jItem(block)})`, JOrder.POSTFIX];
+  javaGen.forBlock['vp_list_get'] = (block) => {
+    javaGen.helper(
+      'listGet',
+      '/** リストの index 番目（1 から数える）。範囲外なら null。 */\n' +
+        'private static Object listGet(Object list, int index) {\n' +
+        '    java.util.List<?> l = (java.util.List<?>) list;\n' +
+        '    return index >= 1 && index <= l.size() ? l.get(index - 1) : null;\n' +
+        '}',
+    );
+    const list = javaGen.valueToCode(block, 'LIST', JOrder.NONE) || 'null';
+    return [`listGet(${list}, ${javaGen.valueAs(block, 'INDEX', 'int')})`, JOrder.POSTFIX];
+  };
+  javaGen.forBlock['vp_list_empty'] = () => ['new java.util.ArrayList<Object>()', JOrder.POSTFIX];
 
   Blockly.Blocks['vp_list_add'] = {
     init(this: Blockly.Block) {
@@ -267,11 +300,40 @@ function defineCommandExtras() {
     );
     return `return suggestions(${list}, args)\n`;
   };
+  javaGen.forBlock['vp_suggest'] = (block) => {
+    const list = javaGen.valueToCode(block, 'LIST', JOrder.NONE) || 'null';
+    javaGen.helper(
+      'suggestions',
+      '/** 候補のうち、入力中の文字で始まるもの。 */\n' +
+        'private static java.util.Collection<String> suggestions(Object values, String[] args) {\n' +
+        '    String typing = args.length > 0 ? args[args.length - 1] : "";\n' +
+        '    java.util.List<String> out = new java.util.ArrayList<>();\n' +
+        '    if (values instanceof Iterable<?> it)\n' +
+        '        for (Object v : it)\n' +
+        '            if (String.valueOf(v).regionMatches(true, 0, typing, 0, typing.length())) out.add(String.valueOf(v));\n' +
+        '    return out;\n' +
+        '}',
+    );
+    return `return suggestions(${list}, args);\n`;
+  };
 
-  for (const [type, label, code, tip] of [
-    ['vp_online_names', 'オンラインのプレイヤー名の一覧', 'server.onlinePlayers.map { it.name }', '今サーバーにいるプレイヤーの名前のリスト。'],
-    ['vp_world_names', 'ワールド名の一覧', 'server.worlds.map { it.name }', '読み込まれているワールドの名前のリスト（world、world_nether など）。'],
+  for (const [type, label, code, tip, jCode] of [
+    [
+      'vp_online_names',
+      'オンラインのプレイヤー名の一覧',
+      'server.onlinePlayers.map { it.name }',
+      '今サーバーにいるプレイヤーの名前のリスト。',
+      'getServer().getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName)',
+    ],
+    [
+      'vp_world_names',
+      'ワールド名の一覧',
+      'server.worlds.map { it.name }',
+      '読み込まれているワールドの名前のリスト（world、world_nether など）。',
+      'getServer().getWorlds().stream().map(org.bukkit.World::getName)',
+    ],
   ] as const) {
+    javaGen.forBlock[type] = () => [`${jCode}.collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new))`, JOrder.POSTFIX];
     Blockly.Blocks[type] = {
       init(this: Blockly.Block) {
         this.setColour('#0f766e');
@@ -299,6 +361,13 @@ function defineCommandExtras() {
       .map((s) => s.trim())
       .filter(Boolean);
     return [`mutableListOf<Any?>(${items.map(kotlinString).join(', ')})`, Order.POSTFIX];
+  };
+  javaGen.forBlock['vp_text_list'] = (block) => {
+    const items = String(block.getFieldValue('ITEMS') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return [`new java.util.ArrayList<Object>(java.util.List.of(${items.map(javaString).join(', ')}))`, JOrder.POSTFIX];
   };
 }
 

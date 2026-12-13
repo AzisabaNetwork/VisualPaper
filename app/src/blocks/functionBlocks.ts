@@ -4,6 +4,7 @@
 
 import * as Blockly from 'blockly/core';
 import { simpleName } from '../api/registry';
+import { javaCastType, javaGen, JOrder } from '../generator/java';
 import { castType, generator, kotlinString, Order } from '../generator/kotlin';
 import { jaClass } from '../i18n';
 import { PickerItem } from '../ui/picker';
@@ -574,7 +575,51 @@ export function functionSuggestions(block: Blockly.Block, fits: (type: string | 
   return out;
 }
 
+// ---------- Java ----------
+
+function registerJava() {
+  const jType = (t: string) => (t === OBJECT ? 'Object' : javaCastType(t));
+  const jArg = (block: Blockly.Block, name: string, type: string) =>
+    type === OBJECT ? javaGen.valueToCode(block, name, JOrder.NONE) || 'null' : javaGen.valueAs(block, name, type);
+
+  javaGen.forBlock['vp_function'] = (block, gen) => {
+    const g = gen as typeof javaGen;
+    const def = defOf(block as DefBlock);
+    const ids = paramIdents(def);
+    const params = def.params.map((p) => `${jType(p.type)} ${ids.get(p.id)}`).join(', ');
+    let body = g.body(block, 'DO');
+    const last = body.trimEnd().split('\n').pop()?.trim() ?? '';
+    if (def.ret && !/^(return|throw)\b/.test(last)) {
+      // 「結果として … を返す」を通らずに最後まで来たら null。
+      // if で包むのは、中がすべて return で終わっていても後ろの return が「到達できない文」にならないため
+      body = `${g.INDENT}if (true) {\n${g.prefixLines(body, g.INDENT)}${g.INDENT}}\n${g.INDENT}return null;\n`;
+    }
+    g.sections.handlers.push(`// 処理「${def.name}」\nprivate ${def.ret ? jType(def.ret) : 'void'} ${fnIdent(def)}(${params}) {\n${body}}`);
+    return '';
+  };
+  javaGen.forBlock['vp_fn_param'] = (block) => {
+    const def = enclosingDef(block);
+    const name = def && paramIdents(def).get(block.getFieldValue('PARAM'));
+    return [name ?? 'null', JOrder.ATOMIC];
+  };
+  javaGen.forBlock['vp_fn_return'] = (block) => {
+    const def = enclosingDef(block);
+    if (!def?.ret) return 'return;\n';
+    return `return ${jArg(block, 'VALUE', def.ret)};\n`;
+  };
+  for (const isStatement of [true, false]) {
+    javaGen.forBlock[isStatement ? 'vp_fn_call' : 'vp_fn_call_value'] = (block) => {
+      const b = block as unknown as CallBlock;
+      const def = b.state.fn ? findDef(block.workspace, b.state.fn) : undefined;
+      if (!def) return isStatement ? '' : ['null', JOrder.ATOMIC];
+      const code = `${fnIdent(def)}(${def.params.map((p, i) => jArg(block, `ARG${i}`, p.type)).join(', ')})`;
+      return isStatement ? code + ';\n' : [code, JOrder.POSTFIX];
+    };
+  }
+}
+
 export function registerFunctionBlocks() {
+  registerJava();
   defineFunction();
   defineParamAndReturn();
   defineCalls();
