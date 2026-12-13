@@ -7,6 +7,7 @@ import { simpleName } from '../api/registry';
 import { generator, kotlinString, Order } from '../generator/kotlin';
 import { jaEvent } from '../i18n';
 import { ApiField } from './apiField';
+import { CheckField } from './checkField';
 import { eventItems, eventLabel } from './describe';
 import { outputCheck } from './types';
 
@@ -64,7 +65,7 @@ export function registerStructureBlocks() {
           'PRIORITY',
         )
         .appendField('キャンセル済みなら動かない')
-        .appendField(new Blockly.FieldCheckbox('FALSE'), 'IGNORE_CANCELLED');
+        .appendField(new CheckField('FALSE'), 'IGNORE_CANCELLED');
       this.appendStatementInput('DO');
       this.setTooltip(() => {
         const ev = this.getFieldValue('EVENT');

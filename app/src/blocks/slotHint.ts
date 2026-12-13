@@ -4,24 +4,31 @@
 import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
 import { MethodRef, simpleName } from '../api/registry';
-import { jaMethod } from '../i18n';
+import { jaClass, jaMethod } from '../i18n';
 import { openPicker, PickerItem } from '../ui/picker';
 import { classLabel, methodLabel, signature } from './describe';
 import { nearestContext } from './structure';
-import { outputCheck } from './types';
+import { isSlot, outputCheck, realTarget, SLOT_TYPE } from './types';
 
-/** 入れ口ごとの案内の名前。ここにない入れ口は「値を選ぶ」。 */
+/** 入れ口ごとの案内（何を入れるところか）。ここにない入れ口は入れられる型から決める。 */
 const HINTS: Record<string, Record<string, string>> = {
-  vp_send_message: { TARGET: '宛先', MESSAGE: 'メッセージ' },
+  vp_send_message: { TARGET: '送る相手', MESSAGE: 'メッセージ' },
   vp_broadcast: { MESSAGE: 'メッセージ' },
   vp_minimessage: { TEXT: 'テキスト' },
   vp_log: { TEXT: 'テキスト' },
   vp_run_later: { SECONDS: '秒数' },
-  vp_run_timer: { PERIOD: '間隔', DELAY: '待ち時間' },
+  vp_run_timer: { PERIOD: '間隔（秒）', DELAY: '待ち時間（秒）' },
   vp_call: { TARGET: '対象' },
   vp_call_stmt: { TARGET: '対象' },
   vp_as: { VALUE: '値' },
   vp_is: { VALUE: '値' },
+};
+
+/** 案内の下に添える例。 */
+const EXAMPLES: Record<string, Record<string, string>> = {
+  vp_send_message: { TARGET: 'プレイヤーなど' },
+  vp_call: { TARGET: 'プレイヤー・イベントなど' },
+  vp_call_stmt: { TARGET: 'プレイヤー・イベントなど' },
 };
 
 const FROM_ALIAS: Record<string, string> = {
@@ -31,14 +38,23 @@ const FROM_ALIAS: Record<string, string> = {
   Array: 'java.util.List',
 };
 
-/** 案内の欄。クリックで候補を出す。保存はされない。 */
-class SlotHintField extends Blockly.Field<string> {
+const BASIC_LABEL: Record<string, string> = {
+  'java.lang.String': 'テキスト',
+  'java.lang.Number': '数',
+  'java.lang.Integer': '数',
+  'java.lang.Double': '数',
+  'java.lang.Boolean': 'true / false',
+  'java.util.List': 'リスト',
+};
+
+/** 案内ブロックの中の文字。クリックで候補を出す。保存はされない（毎回つけ直す）。 */
+class SlotHintField extends Blockly.Field {
   override EDITABLE = true;
   override SERIALIZABLE = false;
   CURSOR = 'pointer';
 
-  constructor(readonly inputName: string, label: string) {
-    super(`▼ ${label}を選ぶ`);
+  constructor() {
+    super('▼ 選ぶ');
   }
 
   override initView() {
@@ -47,9 +63,23 @@ class SlotHintField extends Blockly.Field<string> {
   }
 
   protected override showEditor_(): void {
-    const block = this.getSourceBlock();
-    if (block) void suggest(block, this.inputName);
+    const slot = this.getSourceBlock();
+    const parentConn = slot?.outputConnection?.targetConnection;
+    const parent = parentConn?.getSourceBlock();
+    const input = parent?.inputList.find((i) => i.connection === parentConn);
+    if (parent && input) void suggest(parent, input.name);
   }
+}
+
+export function registerSlotBlock() {
+  Blockly.Blocks[SLOT_TYPE] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput().appendField(new SlotHintField(), 'HINT');
+      this.setOutput(true, null);
+      this.setColour('#ffffff');
+      this.setTooltip('ここに入れるものを選ぶ（クリック）。左のツールボックスからブロックを持ってきても入れられる。');
+    },
+  };
 }
 
 // ---------- 候補 ----------
@@ -183,15 +213,15 @@ function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[]
 
 async function suggest(block: Blockly.Block, inputName: string) {
   const conn = block.getInput(inputName)?.connection;
-  if (!conn || conn.targetBlock()) return;
+  if (!conn || realTarget(block, inputName)) return;
   const items = suggestions(block, conn.getCheck());
   const id = await openPicker({
-    title: `${hintLabel(block, inputName)}に入れるものを選ぶ`,
+    title: `「${hintLabel(block, inputName)}」に入れるものを選ぶ`,
     items,
     emptyText: 'ここに入れられる候補が見つかりません。左のツールボックスから探してください。',
   });
   const picked = items.find((it) => it.id === id);
-  if (!picked || block.isDisposed() || conn.targetBlock()) return;
+  if (!picked || block.isDisposed() || realTarget(block, inputName)) return;
 
   Blockly.Events.setGroup(true);
   let child: Blockly.Block | undefined;
@@ -207,35 +237,56 @@ async function suggest(block: Blockly.Block, inputName: string) {
   }
 }
 
+/** 入れ口の名前（「送る相手」「プレイヤー」など）。 */
 function hintLabel(block: Blockly.Block, inputName: string): string {
-  return HINTS[block.type]?.[inputName] ?? '値';
+  const named = HINTS[block.type]?.[inputName];
+  if (named) return named;
+  const check = block.getInput(inputName)?.connection?.getCheck();
+  const main = check?.[0] ? FROM_ALIAS[check[0]] ?? check[0] : undefined;
+  if (!main) return '値';
+  if (BASIC_LABEL[main]) return BASIC_LABEL[main];
+  return jaClass(main)?.name ?? simpleName(main);
 }
 
-// ---------- 案内の表示・非表示 ----------
-
-function hintOf(input: Blockly.Input): SlotHintField | undefined {
-  return input.fieldRow.find((f): f is SlotHintField => f instanceof SlotHintField);
+function hintText(block: Blockly.Block, inputName: string): string {
+  const ex = EXAMPLES[block.type]?.[inputName];
+  return `▼ ${hintLabel(block, inputName)}${ex ? `（${ex}）` : ''}を選ぶ`;
 }
 
-/** 自前ブロックの値の入れ口すべてに案内を付け、空いているときだけ見せる。 */
+// ---------- 案内の表示 ----------
+
+/** この入れ口が空のとき、ブロックは何もしない（＝警告を出す）か。 */
+const REQUIRED: Record<string, string[]> = {
+  vp_send_message: ['TARGET'],
+};
+
+/**
+ * 自前ブロックの空いている値の入れ口に案内ブロックを入れる。
+ * 案内ブロックは影（shadow）なので、本物のブロックを入れると隠れ、外すと戻る。
+ */
 export function syncSlotHints(workspace: Blockly.WorkspaceSvg) {
-  for (const block of workspace.getAllBlocks(false)) {
-    if (!block.type.startsWith('vp_') || block.isInFlyout || block.isShadow()) continue;
-    let changed = false;
-    for (const input of block.inputList) {
-      if (input.type !== Blockly.inputs.inputTypes.VALUE || !input.connection) continue;
-      let hint = hintOf(input);
-      if (!hint) {
-        hint = new SlotHintField(input.name, hintLabel(block, input.name));
-        input.appendField(hint);
-        changed = true;
+  Blockly.Events.disable();
+  try {
+    for (const block of workspace.getAllBlocks(false)) {
+      if (!block.type.startsWith('vp_') || isSlot(block) || block.isInFlyout || block.isShadow()) continue;
+      for (const input of block.inputList) {
+        const conn = input.connection;
+        if (input.type !== Blockly.inputs.inputTypes.VALUE || !conn) continue;
+        const target = conn.targetBlock();
+        const text = hintText(block, input.name);
+        if (!target) {
+          conn.setShadowState({ type: SLOT_TYPE });
+        }
+        const slot = conn.targetBlock();
+        if (isSlot(slot) && slot!.getField('HINT')?.getValue() !== text) slot!.setFieldValue(text, 'HINT');
       }
-      const show = !input.connection.targetBlock();
-      if (hint.isVisible() !== show) {
-        hint.setVisible(show);
-        changed = true;
-      }
+      const missing = (REQUIRED[block.type] ?? []).filter((n) => !realTarget(block, n));
+      block.setWarningText(
+        missing.length ? `「${missing.map((n) => hintLabel(block, n)).join('」「')}」が空なので、このブロックは何もしません。` : null,
+        'vp-slot',
+      );
     }
-    if (changed && block.rendered) (block as Blockly.BlockSvg).queueRender();
+  } finally {
+    Blockly.Events.enable();
   }
 }

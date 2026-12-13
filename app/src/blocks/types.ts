@@ -5,6 +5,20 @@ import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
 import { boxed, erase, inputCheck, NUMBER_TYPES } from '../api/registry';
 
+/** 空いている入れ口に入る、案内だけのブロックの型。 */
+export const SLOT_TYPE = 'vp_slot';
+
+/** 案内ブロックかどうか。案内ブロックは「空いている」として扱う。 */
+export function isSlot(block: Blockly.Block | null | undefined): boolean {
+  return block?.type === SLOT_TYPE;
+}
+
+/** 入力につながっている本物のブロック（案内ブロックは無視）。 */
+export function realTarget(block: Blockly.Block, inputName: string): Blockly.Block | null {
+  const t = block.getInputTargetBlock(inputName);
+  return isSlot(t) ? null : t;
+}
+
 const ALIAS_OF: Record<string, string> = {
   'java.lang.String': 'String',
   'java.lang.Number': 'Number',
@@ -50,5 +64,5 @@ export function typeOfBlock(block: Blockly.Block | null | undefined): string | u
 
 /** 入力につながっている値ブロックの型。 */
 export function typeOfInput(block: Blockly.Block, inputName: string): string | undefined {
-  return typeOfBlock(block.getInputTargetBlock(inputName));
+  return typeOfBlock(realTarget(block, inputName));
 }

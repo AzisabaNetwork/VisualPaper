@@ -273,9 +273,196 @@ button:disabled {
   border-radius: 999px;
 }
 
-/* 空いている入れ口の案内（クリックで候補が出る） */
+/* 空いている入れ口の案内ブロック（クリックで候補が出る） */
 .vp-slot-hint .blocklyText,
 .vp-slot-hint .blocklyFieldText {
-  fill: #64748b !important;
-  font-style: italic;
+  fill: #475569 !important;
+  font-weight: 600;
+}
+
+/* チェックボックス：文字の欄（白い四角）と見分けがつくよう、枠線だけの丸い切り替えにする */
+.vp-check > .blocklyFieldRect,
+.vp-check > rect {
+  fill: rgb(0 0 0 / 22%) !important;
+  stroke: rgb(255 255 255 / 85%) !important;
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 2;
+}
+.vp-check .blocklyText,
+.vp-check .blocklyFieldText {
+  fill: #fff !important;
+  font-weight: 700;
+}
+.vp-check.vp-check-on > .blocklyFieldRect,
+.vp-check.vp-check-on > rect {
+  fill: #16a34a !important;
+  stroke: #fff !important;
+  stroke-dasharray: none;
+}
+
+/* ---- ページ一覧 ---- */
+
+.pages-panel {
+  width: 210px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f1f5f9;
+  border-right: 1px solid #cbd5e1;
+  min-height: 0;
+}
+
+.pages-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 6px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.pages-add {
+  background: white;
+  color: #1e293b;
+  border-color: #cbd5e1;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.pages-add:hover {
+  background: #e2e8f0;
+}
+
+.pages-filter {
+  margin: 0 8px 6px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.pages-list {
+  flex: 1;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+}
+
+.page {
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+
+.page.active {
+  background: white;
+  box-shadow: 0 0 0 1px #93c5fd;
+}
+
+.page.dragging {
+  opacity: 0.4;
+}
+
+.page.drop {
+  box-shadow: inset 0 2px 0 #2563eb;
+}
+
+.page-end {
+  height: 24px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.page-head:hover {
+  background: #e2e8f0;
+}
+
+.page.active .page-head {
+  font-weight: 700;
+}
+
+.page-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-rename {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 1px 4px;
+}
+
+.page-count {
+  font-size: 11px;
+  color: #64748b;
+  background: #e2e8f0;
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+.page-del {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  padding: 0 4px;
+  visibility: hidden;
+}
+
+.page-head:hover .page-del {
+  visibility: visible;
+}
+
+.page-del:hover {
+  background: none;
+  color: #dc2626;
+}
+
+.outline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px 14px;
+}
+
+.outline-item {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-left: 3px solid #c2410c;
+  margin: 2px 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #334155;
+}
+
+.outline-item:hover {
+  background: #e2e8f0;
+}
+
+.outline-command {
+  border-left-color: #7c3aed;
+  font-family: 'Cascadia Code', Consolas, monospace;
+}
+
+.outline-lifecycle {
+  border-left-color: #0f766e;
+}
+
+.pages-foot {
+  font-size: 11px;
+  color: #64748b;
+  padding: 8px 10px;
+  border-top: 1px solid #e2e8f0;
+  line-height: 1.5;
 }

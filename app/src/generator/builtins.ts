@@ -3,7 +3,7 @@
 import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
 import { NUMBER_TYPES } from '../api/registry';
-import { typeOfInput } from '../blocks/types';
+import { realTarget, typeOfInput } from '../blocks/types';
 import { convert, generator, KotlinGenerator, kotlinString, Order } from './kotlin';
 
 type Gen = KotlinGenerator;
@@ -13,7 +13,7 @@ function bool(block: Blockly.Block, name: string, gen: Gen): string {
 }
 
 function num(block: Blockly.Block, name: string, gen: Gen, fallback = '0.0'): string {
-  if (!block.getInputTargetBlock(name)) return fallback;
+  if (!realTarget(block, name)) return fallback;
   const code = gen.valueToCode(block, name, Order.POSTFIX);
   if (/^-?\d+$/.test(code)) return `${code}.0`;
   if (/^-?\d+\.\d+$/.test(code)) return code;
@@ -27,6 +27,9 @@ function isNumberInput(block: Blockly.Block, name: string): boolean {
 
 export function registerBuiltinGenerators() {
   const g = generator.forBlock;
+
+  // 空いている入れ口の案内（コードには何も出さない）
+  g['vp_slot'] = () => ['', Order.ATOMIC];
 
   // ---- 条件 ----
   g['controls_if'] = (block, gen) => {

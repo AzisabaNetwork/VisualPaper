@@ -4,7 +4,7 @@ import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
 import { kotlinType } from '../api/kotlinTypes';
 import { boxed, erase, NUMBER_TYPES } from '../api/registry';
-import { typeOfBlock } from '../blocks/types';
+import { realTarget, typeOfBlock } from '../blocks/types';
 
 /** Kotlin の演算子の優先順位（小さいほど強く結びつく）。 */
 export const Order = {
@@ -103,7 +103,7 @@ export class KotlinGenerator extends Blockly.CodeGenerator {
    * つながっていない場合は型に応じた既定値。
    */
   valueAs(block: Blockly.Block, name: string, javaType: string | undefined, typeParams: string[] = []): string {
-    const child = block.getInputTargetBlock(name);
+    const child = realTarget(block, name);
     const target = javaType ? boxed(erase(javaType.replace('...', ''), typeParams)) : 'java.lang.Object';
     if (!child) return defaultValue(target);
     const code = this.valueToCode(block, name, Order.POSTFIX) || defaultValue(target);

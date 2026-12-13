@@ -6,24 +6,44 @@ import { ApiRegistry, ApiVersion } from './api/registry';
 import { registerApiBlocks } from './blocks/apiBlocks';
 import { registerPaperBlocks } from './blocks/paperBlocks';
 import { registerStructureBlocks } from './blocks/structure';
-import { syncSlotHints } from './blocks/slotHint';
+import { registerSlotBlock, syncSlotHints } from './blocks/slotHint';
 import { toolbox } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
 import { DEFAULT_SETTINGS, generateMainKotlin, generateProjectFiles, PluginSettings } from './generator/project';
 import { buildPlugin, exportProject, isDesktop } from './desktop';
+import { simpleName } from './api/registry';
+import { jaEvent } from './i18n';
+import { openPicker } from './ui/picker';
+import { OutlineEntry, PagesPanel, PageView } from './ui/pagesPanel';
 
 Blockly.setLocale(Ja as unknown as Record<string, string>);
 registerStructureBlocks();
 registerApiBlocks();
 registerPaperBlocks();
+registerSlotBlock();
 registerBuiltinGenerators();
 
 const STORAGE_KEY = 'visualpaper.project';
 
+type BlocksState = { languageVersion?: number; blocks?: Blockly.serialization.blocks.State[] };
+type VariablesState = object[];
+
+/** ブロックを置く 1 枚のページ。大きなプロジェクトは機能ごとにページを分ける。 */
+interface Page {
+  id: string;
+  name: string;
+  blocks: BlocksState | null;
+}
+
 interface SavedProject {
   settings: PluginSettings;
   paper: string;
-  workspace: object | null;
+  pages?: Page[];
+  activePage?: string;
+  /** 変数は全ページ共通 */
+  variables?: VariablesState;
+  /** 旧形式（ページが 1 枚だけだったころ） */
+  workspace?: { blocks?: BlocksState; variables?: VariablesState } | null;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -33,6 +53,13 @@ let workspace: Blockly.WorkspaceSvg;
 let versions: ApiVersion[] = [];
 let current: ApiVersion;
 let settings: PluginSettings = { ...DEFAULT_SETTINGS };
+let pages: Page[] = [];
+let activePage = '';
+let variables: VariablesState = [];
+let panel: PagesPanel;
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+const pageOf = (id: string) => pages.find((p) => p.id === id);
 
 function load(): SavedProject | null {
   try {
@@ -42,13 +69,147 @@ function load(): SavedProject | null {
   }
 }
 
+/** 表示中のページの中身を pages に書き戻す。 */
+function captureActive() {
+  if (!pageOf(activePage)) return;
+  const state = Blockly.serialization.workspaces.save(workspace) as { blocks?: BlocksState; variables?: VariablesState };
+  const page = pageOf(activePage);
+  if (page) page.blocks = state.blocks ?? null;
+  variables = state.variables ?? [];
+}
+
 function save() {
-  const data: SavedProject = {
-    settings,
-    paper: current.label,
-    workspace: Blockly.serialization.workspaces.save(workspace),
-  };
+  captureActive();
+  const data: SavedProject = { settings, paper: current.label, pages, activePage, variables };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+/** ページを開く（今のページは保存してから入れ替える）。 */
+function openPage(id: string, focusBlock?: string) {
+  if (id !== activePage) {
+    captureActive();
+    activePage = id;
+    const page = pageOf(id);
+    workspace.clear();
+    try {
+      Blockly.serialization.workspaces.load({ blocks: page?.blocks ?? undefined, variables } as object, workspace);
+    } catch (e) {
+      console.error(e);
+      setStatus('このページのブロックの一部を読み込めませんでした');
+    }
+    workspace.clearUndo();
+    syncSlotHints(workspace);
+    const first = workspace.getTopBlocks(true)[0];
+    if (!focusBlock && first) workspace.scroll(-first.getRelativeToSurfaceXY().x * workspace.scale + 40, -first.getRelativeToSurfaceXY().y * workspace.scale + 40);
+    save();
+  }
+  if (focusBlock) {
+    const b = workspace.getBlockById(focusBlock);
+    if (b) {
+      workspace.centerOnBlock(focusBlock);
+      (b as Blockly.BlockSvg).select();
+    }
+  }
+  renderPanel();
+}
+
+/** 全ページのブロックを 1 つにまとめた、画面に出さないワークスペース（コード生成用）。 */
+function withAllPages<T>(fn: (ws: Blockly.Workspace) => T): T {
+  captureActive();
+  const ws = new Blockly.Workspace();
+  try {
+    Blockly.Events.disable();
+    const blocks = pages.flatMap((p) => p.blocks?.blocks ?? []);
+    Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks }, variables } as object, ws);
+  } finally {
+    Blockly.Events.enable();
+  }
+  try {
+    return fn(ws);
+  } finally {
+    ws.dispose();
+  }
+}
+
+function outlineOf(page: Page): OutlineEntry[] {
+  const out: OutlineEntry[] = [];
+  for (const b of page.blocks?.blocks ?? []) {
+    const f = (b.fields ?? {}) as Record<string, string>;
+    const off = b.enabled === false || (b as { disabledReasons?: string[] }).disabledReasons?.length ? '（無効）' : '';
+    if (!b.id) continue;
+    if (b.type === 'vp_event') {
+      const ev = f.EVENT;
+      out.push({ blockId: b.id, kind: 'event', label: (ev ? jaEvent(ev)?.name ?? simpleName(ev) : 'イベント未選択') + off });
+    } else if (b.type === 'vp_command') {
+      out.push({ blockId: b.id, kind: 'command', label: `/${f.NAME ?? ''}` + off });
+    } else if (b.type === 'vp_on_enable') {
+      out.push({ blockId: b.id, kind: 'lifecycle', label: '有効になったとき' + off });
+    } else if (b.type === 'vp_on_disable') {
+      out.push({ blockId: b.id, kind: 'lifecycle', label: '無効になるとき' + off });
+    }
+  }
+  return out;
+}
+
+function renderPanel() {
+  const views: PageView[] = pages.map((p) => ({ id: p.id, name: p.name, count: p.blocks?.blocks?.length ?? 0, outline: outlineOf(p) }));
+  panel.render(views, activePage);
+}
+
+function uniquePageName(base: string): string {
+  let n = pages.length + 1;
+  let name = `${base} ${n}`;
+  while (pages.some((p) => p.name === name)) name = `${base} ${++n}`;
+  return name;
+}
+
+function addPage(name = uniquePageName('ページ')): Page {
+  const page: Page = { id: newId(), name, blocks: null };
+  pages.push(page);
+  return page;
+}
+
+/** ブロック（とその下につながっているブロック）を別のページへ移す。 */
+async function moveBlockToPage(block: Blockly.BlockSvg) {
+  const others = pages.filter((p) => p.id !== activePage);
+  const NEW = '__new__';
+  const id = await openPicker({
+    title: '移動先のページを選ぶ',
+    items: [
+      ...others.map((p) => ({ id: p.id, title: p.name, subtitle: `${p.blocks?.blocks?.length ?? 0} 個のまとまり` })),
+      { id: NEW, title: '＋ 新しいページを作って移動', subtitle: '' },
+    ],
+  });
+  if (!id || block.isDisposed()) return;
+  const target = id === NEW ? addPage() : pageOf(id);
+  if (!target) return;
+  captureActive();
+  const state = Blockly.serialization.blocks.save(block, { addCoordinates: true }) as Blockly.serialization.blocks.State | null;
+  if (!state) return;
+  const list = target.blocks?.blocks ?? [];
+  const maxY = list.reduce((m, b) => Math.max(m, b.y ?? 0), -Infinity);
+  state.x = 40;
+  state.y = Number.isFinite(maxY) ? maxY + 400 : 40;
+  target.blocks = { languageVersion: 0, blocks: [...list, state] };
+  block.dispose(false);
+  save();
+  renderPanel();
+  setStatus(`「${target.name}」へ移動しました`);
+}
+
+function registerContextMenu() {
+  const reg = Blockly.ContextMenuRegistry.registry;
+  if (reg.getItem('vp_move_page')) return;
+  reg.register({
+    id: 'vp_move_page',
+    scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
+    weight: 100,
+    displayText: '別のページへ移動…',
+    preconditionFn: (scope) => (scope.block && !scope.block.isShadow() && !scope.block.isInFlyout ? 'enabled' : 'hidden'),
+    callback: (scope) => {
+      if (scope.block) void moveBlockToPage(scope.block);
+    },
+  });
 }
 
 function setStatus(text: string) {
@@ -67,7 +228,7 @@ function refreshCode() {
   const panel = $('code-panel');
   if (panel.classList.contains('hidden')) return;
   try {
-    $('code').textContent = generateMainKotlin(workspace, settings);
+    $('code').textContent = withAllPages((ws) => generateMainKotlin(ws, settings));
   } catch (e) {
     $('code').textContent = `コードを作れませんでした:\n${e}`;
   }
@@ -113,11 +274,11 @@ async function main() {
   }
   select.value = current.label;
   select.addEventListener('change', async () => {
-    const state = Blockly.serialization.workspaces.save(workspace);
+    captureActive();
     await useVersion(versions.find((v) => v.label === select.value)!);
-    workspace.clear();
-    Blockly.serialization.workspaces.load(state, workspace);
-    save();
+    const keep = activePage;
+    activePage = '';
+    openPage(keep);
     refreshCode();
   });
 
@@ -134,19 +295,76 @@ async function main() {
 
   if (import.meta.env.DEV) {
     // 開発時の確認用
-    (window as unknown as Record<string, unknown>).__vp = { Blockly, workspace, generateProjectFiles, settings: () => settings, version: () => current };
+    (window as unknown as Record<string, unknown>).__vp = {
+      Blockly,
+      workspace,
+      generateProjectFiles,
+      settings: () => settings,
+      version: () => current,
+      pages: () => pages,
+      openPage,
+      code: () => withAllPages((ws) => generateMainKotlin(ws, settings)),
+    };
   }
 
-  if (saved?.workspace) {
-    try {
-      Blockly.serialization.workspaces.load(saved.workspace, workspace);
-    } catch (e) {
-      console.error(e);
-      setStatus('保存されたブロックの一部を読み込めませんでした');
-    }
+  // ページ（旧形式の保存データは 1 枚目のページにする）
+  if (saved?.pages?.length) {
+    pages = saved.pages;
+    variables = saved.variables ?? [];
+  } else {
+    pages = [{ id: newId(), name: 'メイン', blocks: saved?.workspace?.blocks ?? null }];
+    variables = saved?.workspace?.variables ?? [];
   }
+  const startPage = pageOf(saved?.activePage ?? '')?.id ?? pages[0].id;
 
-  syncSlotHints(workspace);
+  registerContextMenu();
+  panel = new PagesPanel($('pages'), {
+    open: (id) => openPage(id),
+    jump: (id, blockId) => openPage(id, blockId),
+    add: () => {
+      const p = addPage();
+      openPage(p.id);
+      refreshCode();
+    },
+    rename: (id, name) => {
+      const p = pageOf(id);
+      if (p) p.name = name;
+      save();
+      renderPanel();
+    },
+    remove: (id) => {
+      const p = pageOf(id);
+      if (!p) return;
+      if (pages.length === 1) {
+        alert('最後のページは削除できません。');
+        return;
+      }
+      captureActive();
+      const n = p.blocks?.blocks?.length ?? 0;
+      if (n && !confirm(`ページ「${p.name}」と中のブロック（${n} まとまり）を削除します。元に戻せません。よろしいですか？`)) return;
+      pages = pages.filter((x) => x !== p);
+      if (activePage === id) {
+        activePage = '';
+        openPage(pages[0].id);
+      } else {
+        save();
+        renderPanel();
+      }
+      refreshCode();
+    },
+    move: (id, beforeId) => {
+      const p = pageOf(id);
+      if (!p) return;
+      pages = pages.filter((x) => x !== p);
+      const at = beforeId ? pages.findIndex((x) => x.id === beforeId) : -1;
+      if (at < 0) pages.push(p);
+      else pages.splice(at, 0, p);
+      save();
+      renderPanel();
+      refreshCode();
+    },
+  });
+  openPage(startPage);
   workspace.addChangeListener((e) => {
     if (!e.isUiEvent) syncSlotHints(workspace);
   });
@@ -156,7 +374,10 @@ async function main() {
     if (e.isUiEvent || workspace.isDragging()) return;
     save();
     clearTimeout(timer);
-    timer = window.setTimeout(refreshCode, 300);
+    timer = window.setTimeout(() => {
+      refreshCode();
+      renderPanel();
+    }, 300);
   });
 
   $('btn-code').addEventListener('click', () => {
@@ -194,7 +415,7 @@ async function main() {
       alert('書き出しとビルドはデスクトップアプリ版で使えます（pnpm tauri dev）。');
       return;
     }
-    const files = generateProjectFiles(workspace, settings, current);
+    const files = withAllPages((ws) => generateProjectFiles(ws, settings, current));
     openLog();
     const buttons = [$<HTMLButtonElement>('btn-export'), $<HTMLButtonElement>('btn-build')];
     buttons.forEach((b) => (b.disabled = true));

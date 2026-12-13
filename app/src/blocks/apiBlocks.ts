@@ -9,7 +9,7 @@ import { jaMethod } from '../i18n';
 import { ApiField } from './apiField';
 import { classLabel, fieldItems, methodItems, methodLabel, signature, typeItems } from './describe';
 import { COLOR } from './structure';
-import { inputCheckFor, outputCheck, typeOfInput } from './types';
+import { inputCheckFor, outputCheck, realTarget, typeOfInput } from './types';
 
 type Kind = 'instance' | 'static' | 'ctor';
 
@@ -35,7 +35,7 @@ function updateShape(block: CallBlock) {
   const ref = block.findRef();
   const old: (Blockly.Block | null)[] = [];
   for (let i = 0; block.getInput(`ARG${i}`); i++) {
-    old.push(block.getInputTargetBlock(`ARG${i}`));
+    old.push(realTarget(block, `ARG${i}`));
     block.removeInput(`ARG${i}`);
   }
   const params = ref?.member.p ?? [];
@@ -138,7 +138,7 @@ function defineInstanceCall(type: string, isStatement: boolean) {
       if (this.isInFlyout || e.type === Blockly.Events.UI) return;
       const t = typeOfInput(this, 'TARGET');
       const ref = this.findRef();
-      if (!this.getInputTargetBlock('TARGET')) this.setWarningText('左に値をつないでください。');
+      if (!realTarget(this, 'TARGET')) this.setWarningText('左に値をつないでください。');
       else if (ref && t && !api().isAssignable(t, ref.owner) && t !== 'java.lang.Object')
         this.setWarningText(`つないだ値（${simpleName(t)}）には ${ref.member.n} がありません。`);
       else if (!ref && this.state.key) this.setWarningText(`この Paper バージョンには ${this.state.key} がありません。`);

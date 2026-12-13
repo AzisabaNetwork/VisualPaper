@@ -42,7 +42,7 @@ export function registerPaperBlocks() {
   };
   generator.forBlock['vp_send_message'] = (block) => {
     const code = generator.valueToCode(block, 'TARGET', Order.POSTFIX);
-    if (!code) return '';
+    if (!code) return '// ⚠ 「送る相手」が空なので、メッセージは送られません\n';
     const target = convert(code, typeOfInput(block, 'TARGET'), AUDIENCE);
     return `${target}.sendMessage(${componentCode(block, 'MESSAGE')})\n`;
   };
