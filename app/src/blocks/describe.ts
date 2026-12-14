@@ -5,15 +5,16 @@ import { typeLabel } from '../generator/lang';
 import { MemberData, MethodRef, simpleName } from '../api/registry';
 import { jaClass, jaEvent, jaMethod } from '../i18n';
 import { PickerItem } from '../ui/picker';
+import { M } from '../i18n/messages';
 
 export function eventLabel(fqcn: string): string {
   const ja = jaEvent(fqcn);
-  return ja ? `${ja.name}（${simpleName(fqcn)}）` : simpleName(fqcn);
+  return ja ? M.common.named(ja.name, simpleName(fqcn)) : simpleName(fqcn);
 }
 
 export function classLabel(fqcn: string): string {
   const ja = jaClass(fqcn);
-  return ja ? `${ja.name}（${simpleName(fqcn)}）` : simpleName(fqcn);
+  return ja ? M.common.named(ja.name, simpleName(fqcn)) : simpleName(fqcn);
 }
 
 export function eventItems(): PickerItem[] {
@@ -25,14 +26,13 @@ export function eventItems(): PickerItem[] {
       title: ja?.name ?? simpleName(fqcn),
       subtitle: `${simpleName(fqcn)}  —  ${fqcn.slice(0, fqcn.lastIndexOf('.'))}`,
       description: ja?.desc ?? c.doc,
-      badge: [c.cancel ? 'キャンセルできる' : 'キャンセルできない', c.dep ? '非推奨' : ''].filter(Boolean).join(' / '),
+      badge: [c.cancel ? M.api.cancellable : M.api.notCancellable, c.dep ? M.common.deprecated : ''].filter(Boolean).join(' / '),
       deprecated: !!c.dep,
       searchText: fqcn,
     };
   });
 }
 
-const KIND_JA: Record<string, string> = { c: 'クラス', i: 'インタフェース', e: '列挙型', r: 'レコード', a: 'アノテーション' };
 
 export function typeItems(filter?: (fqcn: string) => boolean): PickerItem[] {
   return api()
@@ -43,8 +43,8 @@ export function typeItems(filter?: (fqcn: string) => boolean): PickerItem[] {
       const ja = jaClass(fqcn);
       return {
         id: fqcn,
-        title: ja ? `${ja.name}（${simpleName(fqcn)}）` : simpleName(fqcn),
-        subtitle: `${KIND_JA[c.k]}  ${fqcn}`,
+        title: ja ? M.common.named(ja.name, simpleName(fqcn)) : simpleName(fqcn),
+        subtitle: `${M.api.kinds[c.k]}  ${fqcn}`,
         description: ja?.desc ?? c.doc,
         deprecated: !!c.dep,
         searchText: fqcn,
@@ -76,12 +76,12 @@ export function methodItems(refs: MethodRef[]): PickerItem[] {
       const ja = jaMethod(r.owner, r.key);
       return {
         id: r.key,
-        title: ja ? `${ja.name}  ${r.member.n === '<init>' ? '' : r.member.n}` : r.member.n === '<init>' ? `${simpleName(r.owner)} を作る` : r.member.n,
+        title: ja ? `${ja.name}  ${r.member.n === '<init>' ? '' : r.member.n}` : r.member.n === '<init>' ? M.api.create(simpleName(r.owner)) : r.member.n,
         subtitle: `${signature(r.member)}   [${simpleName(r.owner)}]`,
         description: ja?.desc ?? r.member.doc,
         deprecated: !!r.member.dep,
         searchText: r.owner,
-        badge: r.member.dep ? '非推奨' : undefined,
+        badge: r.member.dep ? M.common.deprecated : undefined,
       };
     })
     .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));

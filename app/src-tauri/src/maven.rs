@@ -7,6 +7,7 @@
 //! - 競合は Maven と同じく「近いほうが勝つ」（同じ深さなら先に出てきたほう）
 
 use crate::builder::{download, err, Log};
+use crate::i18n::tr;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -28,7 +29,7 @@ impl Coord {
     pub fn parse(s: &str) -> Result<Coord, String> {
         let p: Vec<&str> = s.trim().split(':').collect();
         if p.len() != 3 || p.iter().any(|x| x.is_empty()) {
-            return Err(format!("依存の書き方が正しくありません（group:artifact:version）: {s}"));
+            return Err(t!("依存の書き方が正しくありません（group:artifact:version）: {s}", "Invalid dependency (expected group:artifact:version): {s}"));
         }
         Ok(Coord { group: p[0].into(), artifact: p[1].into(), version: p[2].into() })
     }
@@ -106,7 +107,7 @@ fn read_deps(parent: Option<roxmltree::Node>) -> Vec<Dep> {
 }
 
 fn parse_pom(xml: &str) -> Result<Pom, String> {
-    let doc = roxmltree::Document::parse(xml).map_err(err("pom を読めません"))?;
+    let doc = roxmltree::Document::parse(xml).map_err(err(tr("pom を読めません", "Cannot read pom")))?;
     let root = doc.root_element();
     let parent = child(root, "parent").map(|p| Coord {
         group: text(p, "groupId").unwrap_or_default(),
@@ -313,9 +314,9 @@ impl<'a> Resolver<'a> {
         }
         if !self.offline_warned && !last_err.contains("HTTP") {
             self.offline_warned = true;
-            (self.log)("インターネットにつながらないようです。ダウンロード済みのものだけで続けます。".into());
+            (self.log)(tr("インターネットにつながらないようです。ダウンロード済みのものだけで続けます。", "No internet connection. Continuing with already downloaded files only.").into());
         }
-        Err(format!("{c} の {ext} が見つかりません（{last_err}）"))
+        Err(t!("{c} の {ext} が見つかりません（{last_err}）", "{ext} of {c} not found ({last_err})"))
     }
 
     fn any_cached(&self, c: &Coord, suffix: &str, ext: &str) -> Option<PathBuf> {
@@ -339,10 +340,10 @@ impl<'a> Resolver<'a> {
                 return Ok(p.clone());
             }
             if depth > 20 {
-                return Err(format!("{c} の親 pom が深すぎます"));
+                return Err(t!("{c} の親 pom が深すぎます", "Parent pom chain of {c} is too deep"));
             }
             let path = self.fetch(c, None, "pom").await?;
-            let xml = std::fs::read_to_string(&path).map_err(err("pom を読めません"))?;
+            let xml = std::fs::read_to_string(&path).map_err(err(tr("pom を読めません", "Cannot read pom")))?;
             let mut pom = parse_pom(&xml)?;
 
             // 親を反映
@@ -359,7 +360,7 @@ impl<'a> Resolver<'a> {
                         managed = pp.managed;
                         deps = pp.deps;
                     }
-                    Err(e) => (self.log)(format!("  注意: {parent}（{c} の親）を読めませんでした: {e}")),
+                    Err(e) => (self.log)(t!("  注意: {parent}（{c} の親）を読めませんでした: {e}", "  Warning: could not read {parent} (parent of {c}): {e}")),
                 }
             }
             props.extend(pom.properties.drain());
@@ -396,7 +397,7 @@ impl<'a> Resolver<'a> {
                         let bom = Coord { group: d.group.clone(), artifact: d.artifact.clone(), version: v.clone() };
                         match Box::pin(self.effective_pom(&bom, depth + 1)).await {
                             Ok(b) => imported.extend(b.managed),
-                            Err(e) => (self.log)(format!("  注意: BOM {bom} を読めませんでした: {e}")),
+                            Err(e) => (self.log)(t!("  注意: BOM {bom} を読めませんでした: {e}", "  Warning: could not read BOM {bom}: {e}")),
                         }
                     }
                 } else {
@@ -436,7 +437,7 @@ impl<'a> Resolver<'a> {
                 Ok(p) => Some(p),
                 Err(e) if depth == 0 => return Err(e),
                 Err(e) => {
-                    (self.log)(format!("  注意: {c} の pom を読めません（依存は飛ばします）: {e}"));
+                    (self.log)(t!("  注意: {c} の pom を読めません（依存は飛ばします）: {e}", "  Warning: cannot read the pom of {c} (skipping its dependencies): {e}"));
                     None
                 }
             };
@@ -445,7 +446,7 @@ impl<'a> Resolver<'a> {
                 match self.fetch(&c, None, "jar").await {
                     Ok(p) => jars.push(p),
                     Err(e) if depth == 0 => return Err(e),
-                    Err(e) => (self.log)(format!("  注意: {e}")),
+                    Err(e) => (self.log)(t!("  注意: {e}", "  Warning: {e}")),
                 }
             }
             let Some(pom) = pom else { continue };
@@ -468,11 +469,11 @@ impl<'a> Resolver<'a> {
                     continue;
                 }
                 let Some(version) = d.version.clone().or_else(|| m.and_then(|m| m.version.clone())) else {
-                    (self.log)(format!("  注意: {}:{} のバージョンがわかりません（{c} の依存）", d.group, d.artifact));
+                    (self.log)(t!("  注意: {}:{} のバージョンがわかりません（{c} の依存）", "  Warning: unknown version of {}:{} (dependency of {c})", d.group, d.artifact));
                     continue;
                 };
                 if version.contains("${") {
-                    (self.log)(format!("  注意: {}:{}:{version} のバージョンを展開できません", d.group, d.artifact));
+                    (self.log)(t!("  注意: {}:{}:{version} のバージョンを展開できません", "  Warning: cannot resolve the version {}:{}:{version}", d.group, d.artifact));
                     continue;
                 }
                 let mut ex = excl.clone();

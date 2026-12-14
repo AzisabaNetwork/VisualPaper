@@ -3,6 +3,7 @@
 
 import { ApiVersion } from '../api/registry';
 import { PluginSettings, validateSettings } from '../generator/project';
+import { M } from '../i18n/messages';
 
 export interface ProjectDialogResult {
   settings: PluginSettings;
@@ -30,54 +31,56 @@ interface FieldDef {
   options?: [string, string][];
 }
 
+const P = M.project;
+
 const SECTIONS: { title: string; fields: FieldDef[]; advanced?: boolean }[] = [
   {
-    title: '基本',
+    title: P.sectionBasic,
     fields: [
-      { key: 'name', label: 'プラグイン名', required: true, placeholder: 'MyPlugin', hint: 'jar のファイル名や /plugins の一覧に出る名前。英数字・_・- だけ。' },
-      { key: 'version', label: 'バージョン', required: true, placeholder: '1.0.0' },
+      { key: 'name', label: P.name, required: true, placeholder: 'MyPlugin', hint: P.nameHint },
+      { key: 'version', label: P.version, required: true, placeholder: '1.0.0' },
       {
         key: 'packageName',
-        label: 'パッケージ',
+        label: P.packageName,
         required: true,
         placeholder: 'net.azisaba.myplugin',
-        hint: '他のプラグインと被らない名前。所属のドメインを逆にして、最後にプラグイン名を付けるのが普通（例：net.azisaba.myplugin）。',
+        hint: P.packageHint,
       },
       {
         key: 'language',
-        label: '言語',
+        label: P.language,
         options: [
-          ['kotlin', 'Kotlin（おすすめ）'],
+          ['kotlin', P.kotlinRecommended],
           ['java', 'Java'],
         ],
-        hint: '生成するコードの言語。あとから切り替えても、置いたブロックはそのまま使える。',
+        hint: P.languageHint,
       },
     ],
   },
   {
-    title: '説明と作者',
+    title: P.sectionAbout,
     fields: [
-      { key: 'description', label: '説明', multiline: true, placeholder: 'このプラグインがすること' },
-      { key: 'author', label: '作者', placeholder: 'Alex, Steve', hint: '複数いるときはカンマで区切る。' },
-      { key: 'website', label: 'ウェブサイト', placeholder: 'https://github.com/AzisabaNetwork/MyPlugin' },
+      { key: 'description', label: P.description, multiline: true, placeholder: P.descriptionPlaceholder },
+      { key: 'author', label: P.author, placeholder: 'Alex, Steve', hint: P.authorHint },
+      { key: 'website', label: P.website, placeholder: 'https://github.com/AzisabaNetwork/MyPlugin' },
     ],
   },
   {
-    title: '読み込み（必要なときだけ）',
+    title: P.sectionLoad,
     advanced: true,
     fields: [
       {
         key: 'load',
-        label: '読み込むタイミング',
+        label: P.load,
         options: [
-          ['POSTWORLD', 'ワールドを読み込んだあと（普通はこちら）'],
-          ['STARTUP', 'サーバー起動の直後（ワールド生成に関わるとき）'],
+          ['POSTWORLD', P.loadPostWorld],
+          ['STARTUP', P.loadStartup],
         ],
       },
-      { key: 'prefix', label: 'ログの前置き', placeholder: '空ならプラグイン名', hint: 'コンソールに出るログの [ ] の中身。' },
-      { key: 'depend', label: '必須の依存プラグイン', placeholder: 'LuckPerms, Vault', hint: 'これらが無いとこのプラグインは動かない。先に読み込まれる。' },
-      { key: 'softDepend', label: '任意の依存プラグイン', placeholder: 'PlaceholderAPI', hint: 'あれば先に読み込まれる。無くても動く。' },
-      { key: 'loadBefore', label: 'このあとに読み込ませる', placeholder: 'Essentials', hint: 'ここに書いたプラグインより先に読み込まれる。' },
+      { key: 'prefix', label: P.prefix, placeholder: P.prefixPlaceholder, hint: P.prefixHint },
+      { key: 'depend', label: P.depend, placeholder: 'LuckPerms, Vault', hint: P.dependHint },
+      { key: 'softDepend', label: P.softDepend, placeholder: 'PlaceholderAPI', hint: P.softDependHint },
+      { key: 'loadBefore', label: P.loadBefore, placeholder: 'Essentials', hint: P.loadBeforeHint },
     ],
   },
 ];
@@ -102,7 +105,7 @@ export function openProjectDialog(opts: ProjectDialogOptions): Promise<ProjectDi
         <div class="project-body">
           <form class="project-form" novalidate></form>
           <div class="project-preview">
-            <div class="project-preview-head">plugin.yml（できあがり）</div>
+            <div class="project-preview-head">${P.preview}</div>
             <pre></pre>
           </div>
         </div>
@@ -114,12 +117,10 @@ export function openProjectDialog(opts: ProjectDialogOptions): Promise<ProjectDi
       </div>`;
     document.body.append(overlay);
     const q = <T extends Element>(sel: string) => overlay.querySelector(sel) as T;
-    q<HTMLElement>('.picker-title').textContent = isNew ? '新しいプラグインを作る' : 'プロジェクト設定';
-    q<HTMLElement>('.project-sub').textContent = isNew
-      ? 'あとから上の「プロジェクト設定」でいつでも変えられます。'
-      : 'plugin.yml に書かれる内容をまとめて設定します。';
-    q<HTMLElement>('.project-cancel').textContent = isNew ? 'あとで決める' : 'キャンセル';
-    q<HTMLElement>('.project-ok').textContent = isNew ? '作成' : '保存';
+    q<HTMLElement>('.picker-title').textContent = isNew ? P.newTitle : P.editTitle;
+    q<HTMLElement>('.project-sub').textContent = isNew ? P.newSub : P.editSub;
+    q<HTMLElement>('.project-cancel').textContent = isNew ? P.later : M.common.cancel;
+    q<HTMLElement>('.project-ok').textContent = isNew ? P.create : M.common.save;
     const form = q<HTMLFormElement>('.project-form');
     const pre = q<HTMLElement>('.project-preview pre');
     const okBtn = q<HTMLButtonElement>('.project-ok');
@@ -188,13 +189,13 @@ export function openProjectDialog(opts: ProjectDialogOptions): Promise<ProjectDi
         // Paper のバージョンは「基本」のバージョンの次に置く
         if (f.key === 'version') {
           const sel = document.createElement('select');
-          for (const v of opts.versions) sel.append(new Option(`${v.label}（Java ${v.javaVersion}）`, v.label));
+          for (const v of opts.versions) sel.append(new Option(M.common.argLabel(v.label, `Java ${v.javaVersion}`), v.label));
           sel.value = paper;
           sel.addEventListener('change', () => {
             paper = sel.value;
             update();
           });
-          box.append(row('Paper のバージョン', sel, '作るプラグインが動くサーバーのバージョン。切り替えると、そのバージョンの API でブロックを読み直す。').wrap);
+          box.append(row(P.paperVersion, sel, P.paperVersionHint).wrap);
         }
       }
       form.append(box);
@@ -208,7 +209,7 @@ export function openProjectDialog(opts: ProjectDialogOptions): Promise<ProjectDi
       }
       const n = Object.keys(errs).length;
       okBtn.disabled = n > 0;
-      errorSummary.textContent = n ? `直すところが ${n} か所あります` : '';
+      errorSummary.textContent = n ? P.errors(n) : '';
       pre.textContent = opts.preview(draft, paper);
     };
 

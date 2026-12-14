@@ -1,3 +1,5 @@
+#[macro_use]
+mod i18n;
 mod builder;
 mod maven;
 
@@ -7,7 +9,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
-    app.path().app_data_dir().map_err(|e| format!("データフォルダが見つかりません: {e}"))
+    app.path().app_data_dir().map_err(|e| t!("データフォルダが見つかりません: {e}", "App data folder not found: {e}"))
 }
 
 fn project_dir(app: &AppHandle, name: &str) -> Result<std::path::PathBuf, String> {
@@ -38,8 +40,9 @@ async fn build_plugin(
         let _ = on_log.send(line);
     };
     if spec.java_version > builder::JDK_FEATURE_VERSION {
-        return Err(format!(
+        return Err(t!(
             "この Paper には Java {} が必要ですが、VisualPaper は Java {} までしか用意できません。",
+            "This Paper version needs Java {}, but VisualPaper can only provide up to Java {}.",
             spec.java_version,
             builder::JDK_FEATURE_VERSION
         ));
@@ -47,10 +50,16 @@ async fn build_plugin(
     let data = data_dir(&app)?;
     let dir = project_dir(&app, &name)?;
     builder::write_project(&dir, &files)?;
-    log(format!("プロジェクト: {}", dir.display()));
+    log(t!("プロジェクト: {}", "Project: {}", dir.display()));
     let jar = builder::build(&data, &dir, &spec, &log).await?;
     let _ = app.opener().reveal_item_in_dir(&jar);
     Ok(jar.to_string_lossy().into_owned())
+}
+
+/// 画面の言語を伝える（ビルドログ・エラーの言語になる）。
+#[tauri::command]
+fn set_locale(lang: String) {
+    i18n::set_locale(&lang);
 }
 
 /// プロジェクトファイルの拡張子。
@@ -59,7 +68,7 @@ const PROJECT_EXT: &str = "vpproj";
 fn check_project_path(path: &str) -> Result<std::path::PathBuf, String> {
     let p = std::path::PathBuf::from(path);
     if p.extension().and_then(|e| e.to_str()) != Some(PROJECT_EXT) {
-        return Err(format!("VisualPaper のプロジェクト（.{PROJECT_EXT}）ではありません: {path}"));
+        return Err(t!("VisualPaper のプロジェクト（.{PROJECT_EXT}）ではありません: {path}", "Not a VisualPaper project (.{PROJECT_EXT}): {path}"));
     }
     Ok(p)
 }
@@ -70,15 +79,15 @@ fn save_project_file(path: String, content: String) -> Result<(), String> {
     let p = check_project_path(&path)?;
     // 書きかけで壊れないよう、一時ファイルに書いてから置き換える
     let tmp = p.with_extension(format!("{PROJECT_EXT}.part"));
-    std::fs::write(&tmp, content).map_err(|e| format!("保存できません: {e}"))?;
-    std::fs::rename(&tmp, &p).map_err(|e| format!("保存できません: {e}"))
+    std::fs::write(&tmp, content).map_err(|e| t!("保存できません: {e}", "Cannot save: {e}"))?;
+    std::fs::rename(&tmp, &p).map_err(|e| t!("保存できません: {e}", "Cannot save: {e}"))
 }
 
 /// プロジェクトファイルを読む（パスは開くダイアログで選んだもの）。
 #[tauri::command]
 fn load_project_file(path: String) -> Result<String, String> {
     let p = check_project_path(&path)?;
-    std::fs::read_to_string(&p).map_err(|e| format!("開けません: {e}"))
+    std::fs::read_to_string(&p).map_err(|e| t!("開けません: {e}", "Cannot open: {e}"))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -86,7 +95,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![export_project, build_plugin, save_project_file, load_project_file])
+        .invoke_handler(tauri::generate_handler![set_locale, export_project, build_plugin, save_project_file, load_project_file])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

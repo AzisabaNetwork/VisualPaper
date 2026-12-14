@@ -1,5 +1,7 @@
 // 左の「ページ」一覧。ページごとに中の「〜のとき」ブロック（目次）も出す。
 
+import { M } from '../i18n/messages';
+
 export interface OutlineEntry {
   blockId: string;
   label: string;
@@ -30,12 +32,12 @@ export class PagesPanel {
   constructor(root: HTMLElement, private readonly h: PagesPanelHandlers) {
     root.innerHTML = `
       <div class="pages-head">
-        <span>ページ</span>
-        <button class="pages-add secondary" title="ページを追加">＋ 追加</button>
+        <span>${M.pages.title}</span>
+        <button class="pages-add secondary" title="${M.pages.addTitle}">${M.pages.add}</button>
       </div>
-      <input class="pages-filter" type="search" placeholder="イベント・コマンドを探す" />
+      <input class="pages-filter" type="search" placeholder="${M.pages.filter}" />
       <ul class="pages-list"></ul>
-      <div class="pages-foot">ダブルクリックで名前を変更・ドラッグで並べ替え。ブロックを右クリック →「別のページへ移動」</div>`;
+      <div class="pages-foot">${M.pages.foot}</div>`;
     this.list = root.querySelector('.pages-list')!;
     this.filter = root.querySelector('.pages-filter')!;
     root.querySelector('.pages-add')!.addEventListener('click', () => h.add());
@@ -59,15 +61,15 @@ export class PagesPanel {
       const name = document.createElement('span');
       name.className = 'page-name';
       name.textContent = p.name;
-      name.title = 'クリックで開く・ダブルクリックで名前を変更';
+      name.title = M.pages.nameTitle;
       const count = document.createElement('span');
       count.className = 'page-count';
       count.textContent = String(p.count);
-      count.title = 'ブロックのまとまりの数';
+      count.title = M.pages.countTitle;
       const del = document.createElement('button');
       del.className = 'page-del';
       del.textContent = '×';
-      del.title = 'このページを削除';
+      del.title = M.pages.removeTitle;
       head.append(name, count, del);
       li.append(head);
 

@@ -1,5 +1,7 @@
 // API メタデータ（tools/api-extractor が作る <version>.json.gz）の読み込みと検索。
 
+import { M } from '../i18n/messages';
+
 export interface MemberData {
   n: string;            // 名前（コンストラクタは <init>）
   t?: string;           // 戻り値 / フィールドの型（Java の総称型表記）
@@ -92,7 +94,7 @@ export class ApiRegistry {
 
   static async load(version: ApiVersion): Promise<ApiRegistry> {
     const res = await fetch(`/api/${version.label}.json.gz`);
-    if (!res.ok || !res.body) throw new Error(`API データを読めません: ${version.label}`);
+    if (!res.ok || !res.body) throw new Error(M.api.cannotRead(version.label));
     let text: string;
     const buf = new Uint8Array(await res.arrayBuffer());
     // サーバーが既に展開して返す場合もあるので gzip の先頭バイトを見る

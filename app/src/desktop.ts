@@ -3,9 +3,16 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { BuildSpec, ProjectFile } from './generator/project';
+import { uiLang } from './i18n/locale';
+import { M } from './i18n/messages';
 
 export function isDesktop(): boolean {
   return '__TAURI_INTERNALS__' in window;
+}
+
+/** 画面の言語を Rust 側（ビルドログ・エラー）に伝える。 */
+export async function syncLocale(): Promise<void> {
+  if (isDesktop()) await invoke('set_locale', { lang: uiLang });
 }
 
 /** 生成したプロジェクトをアプリのデータフォルダに書き出し、フォルダを開く。 */
@@ -23,7 +30,7 @@ export async function buildPlugin(files: ProjectFile[], spec: BuildSpec, onLog: 
 // ---------------- プロジェクトファイル（.vpproj） ----------------
 
 export const PROJECT_EXT = 'vpproj';
-const FILTERS = [{ name: 'VisualPaper プロジェクト', extensions: [PROJECT_EXT] }];
+const FILTERS = [{ name: M.desktop.fileType, extensions: [PROJECT_EXT] }];
 
 /** パスからファイル名だけを取り出す。 */
 export function fileName(path: string): string {
@@ -45,7 +52,7 @@ export async function saveProjectFile(content: string, path: string | null, sugg
   }
   let target = path;
   if (!target) {
-    target = await saveDialog({ title: 'プロジェクトを保存', defaultPath: `${suggestedName}.${PROJECT_EXT}`, filters: FILTERS });
+    target = await saveDialog({ title: M.desktop.saveTitle, defaultPath: `${suggestedName}.${PROJECT_EXT}`, filters: FILTERS });
     if (!target) return null;
     if (!target.toLowerCase().endsWith(`.${PROJECT_EXT}`)) target += `.${PROJECT_EXT}`;
   }
@@ -68,7 +75,7 @@ export async function openProjectFile(): Promise<{ path: string; content: string
       input.click();
     });
   }
-  const path = await openDialog({ title: 'プロジェクトを開く', multiple: false, directory: false, filters: FILTERS });
+  const path = await openDialog({ title: M.desktop.openTitle, multiple: false, directory: false, filters: FILTERS });
   if (!path) return null;
   return { path, content: await invoke<string>('load_project_file', { path }) };
 }

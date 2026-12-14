@@ -7,6 +7,7 @@ import { simpleName } from '../api/registry';
 import { javaCastType, javaGen, JOrder } from '../generator/java';
 import { castType, generator, kotlinString, Order } from '../generator/kotlin';
 import { jaClass } from '../i18n';
+import { M } from '../i18n/messages';
 import { PickerItem } from '../ui/picker';
 import { ApiField } from './apiField';
 import { typeItems } from './describe';
@@ -14,6 +15,8 @@ import { nearestContext } from './structure';
 import { inputCheckFor, outputCheck, realTarget, typeOfBlock } from './types';
 
 export const FUNCTION_COLOR = '#0369a1';
+const F = M.fn;
+const C = M.common;
 const OBJECT = 'java.lang.Object';
 
 export interface FnParam {
@@ -71,16 +74,16 @@ export function defsFromWorkspace(ws: Blockly.Workspace): FnDef[] {
 
 const BASIC_TYPES: [string, string, string][] = [
   // [型, 表示名, 説明]
-  [OBJECT, 'なんでも', '型を決めない。メソッドを使うときは「〜として扱う」で型を決める。'],
-  ['java.lang.String', 'テキスト', '文字列。'],
-  ['java.lang.Integer', '整数', '1, 2, 3 … のような数。'],
-  ['java.lang.Double', '小数', '1.5 のような数。'],
-  ['java.lang.Boolean', 'true / false', '真偽値。'],
-  ['java.util.List', 'リスト', ''],
+  [OBJECT, C.anything, F.anythingDesc],
+  ['java.lang.String', C.text, F.textDesc],
+  ['java.lang.Integer', C.integer, F.integerDesc],
+  ['java.lang.Double', C.decimal, F.decimalDesc],
+  ['java.lang.Boolean', C.bool, F.boolDesc],
+  ['java.util.List', C.list, ''],
 ];
 
 export function typeLabel(t: string | null): string {
-  if (t === null) return '返さない';
+  if (t === null) return F.noReturn;
   const basic = BASIC_TYPES.find(([k]) => k === t);
   if (basic) return basic[1];
   return jaClass(t)?.name ?? simpleName(t);
@@ -88,7 +91,7 @@ export function typeLabel(t: string | null): string {
 
 function typeChoices(withNone: boolean): PickerItem[] {
   const basics: PickerItem[] = BASIC_TYPES.map(([id, title, description]) => ({ id, title, subtitle: id === OBJECT ? 'Any?' : simpleName(id), description }));
-  const none: PickerItem[] = withNone ? [{ id: '__none__', title: '返さない', subtitle: 'Unit', description: '値を返さない処理。' }] : [];
+  const none: PickerItem[] = withNone ? [{ id: '__none__', title: F.noReturn, subtitle: 'Unit', description: F.noReturnDesc }] : [];
   const basicIds = new Set(BASIC_TYPES.map(([k]) => k));
   return [...none, ...basics, ...typeItems().filter((it) => !basicIds.has(it.id))];
 }
@@ -194,8 +197,8 @@ function updateDefShape(block: DefBlock) {
     noSave(name);
     const type = new ApiField(
       {
-        title: `引数「${p.name}」の型を選ぶ`,
-        placeholder: '型を選ぶ',
+        title: F.pickParamType(p.name),
+        placeholder: C.pickType,
         items: () => typeChoices(false),
         label: (v) => typeLabel(v),
         onChange: (v) => {
@@ -209,9 +212,9 @@ function updateDefShape(block: DefBlock) {
     noSave(type);
     block
       .appendDummyInput(`PARAM${i}`)
-      .appendField('引数')
+      .appendField(F.param)
       .appendField(name, `PNAME${i}`)
-      .appendField('型')
+      .appendField(F.type)
       .appendField(type, `PTYPE${i}`)
       .appendField(
         new ClickField('✕', (b) =>
@@ -225,12 +228,12 @@ function updateDefShape(block: DefBlock) {
   });
 
   block.appendDummyInput('ADD').appendField(
-    new ClickField('＋ 引数を追加', (b) =>
+    new ClickField(F.addParam, (b) =>
       mutate(b, () => {
         const d = b as DefBlock;
         let n = d.state.params.length + 1;
-        while (d.state.params.some((x) => x.name === `引数${n}`)) n++;
-        d.state.params.push({ id: newId(), name: `引数${n}`, type: OBJECT });
+        while (d.state.params.some((x) => x.name === F.defaultParam(n))) n++;
+        d.state.params.push({ id: newId(), name: F.defaultParam(n), type: OBJECT });
         d.updateShape();
       }),
     ),
@@ -238,8 +241,8 @@ function updateDefShape(block: DefBlock) {
 
   const ret = new ApiField(
     {
-      title: '返す値の型を選ぶ',
-      placeholder: '返さない',
+      title: F.pickReturnType,
+      placeholder: F.noReturn,
       items: () => typeChoices(true),
       label: (v) => typeLabel(v === '__none__' ? null : v),
       onChange: (v) =>
@@ -251,7 +254,7 @@ function updateDefShape(block: DefBlock) {
   );
   ret.SERIALIZABLE = false;
   noSave(ret);
-  block.appendDummyInput('RET').appendField('返す値').appendField(ret, 'RETTYPE');
+  block.appendDummyInput('RET').appendField(F.returns).appendField(ret, 'RETTYPE');
 
   for (const name of [...block.state.params.map((_, i) => `PARAM${i}`), 'ADD', 'RET']) block.moveInputBefore(name, 'DO');
 }
@@ -263,15 +266,12 @@ function defineFunction() {
       this.setColour(FUNCTION_COLOR);
       (this as unknown as Blockly.BlockSvg).hat = 'cap';
       this.appendDummyInput('HEAD')
-        .appendField('処理')
-        .appendField(new Blockly.FieldTextInput('処理の名前', (v) => v.trim() || null), 'NAME')
-        .appendField('を定義');
+        .appendField(F.defPre)
+        .appendField(new Blockly.FieldTextInput(F.defaultName, (v) => v.trim() || null), 'NAME')
+        .appendField(F.defPost);
       this.appendStatementInput('DO');
       updateDefShape(this);
-      this.setTooltip(
-        '同じ処理を何か所かで使うときに、ここにまとめて名前を付ける。\n' +
-          '「処理 ▼ を実行」「処理 ▼ の結果」で、どのページからでも呼べる。中では「引数 ▼」で渡された値が使える。',
-      );
+      this.setTooltip(F.defTip);
     },
     saveExtraState(this: DefBlock) {
       return { id: this.state.id, params: this.state.params.map((p) => ({ ...p })), ret: this.state.ret };
@@ -290,7 +290,7 @@ function defineFunction() {
       const params = this.state.params.map((p) => p.name);
       const dupParam = params.find((p, i) => params.indexOf(p) !== i);
       this.setWarningText(
-        dup ? `「${name}」という処理がほかにもあります。名前を変えてください。` : dupParam ? `引数「${dupParam}」が 2 つあります。` : null,
+        dup ? F.duplicate(name) : dupParam ? F.duplicateParam(dupParam) : null,
       );
     },
   };
@@ -304,9 +304,9 @@ function defineFunction() {
     const last = body.trimEnd().split('\n').pop()?.trim() ?? '';
     if (def.ret && !/^(return|throw)\b/.test(last)) {
       // 「結果として … を返す」を通らずに最後まで来たとき
-      body += def.ret === OBJECT ? `${g.INDENT}return null\n` : `${g.INDENT}throw IllegalStateException(${kotlinString(`処理「${def.name}」が値を返さずに終わりました`)})\n`;
+      body += def.ret === OBJECT ? `${g.INDENT}return null\n` : `${g.INDENT}throw IllegalStateException(${kotlinString(M.gen.fnNoReturnValue(def.name))})\n`;
     }
-    g.sections.handlers.push(`// 処理「${def.name}」\nfun ${fnIdent(def)}(${params})${ret} {\n${body}}`);
+    g.sections.handlers.push(`${M.gen.functionComment(def.name)}\nfun ${fnIdent(def)}(${params})${ret} {\n${body}}`);
     return '';
   };
 }
@@ -330,12 +330,12 @@ function defineParamAndReturn() {
     init(this: Blockly.Block) {
       this.setColour(FUNCTION_COLOR);
       this.appendDummyInput()
-        .appendField('引数')
+        .appendField(F.param)
         .appendField(
           new ApiField({
-            title: '使う引数を選ぶ',
-            placeholder: '引数を選ぶ',
-            emptyText: '「処理 ○ を定義」の中に置くと、その処理の引数が選べます。',
+            title: F.pickParam,
+            placeholder: F.pickParamPlaceholder,
+            emptyText: F.paramEmpty,
             items: (b) =>
               (enclosingDef(b)?.params ?? []).map((p) => ({ id: p.id, title: p.name, subtitle: typeLabel(p.type) })),
             label: (v, b) => enclosingDef(b)?.params.find((p) => p.id === v)?.name ?? '?',
@@ -347,7 +347,7 @@ function defineParamAndReturn() {
           'PARAM',
         );
       this.setOutput(true, null);
-      this.setTooltip('処理に渡された値。「処理 ○ を定義」の中で使う。');
+      this.setTooltip(F.paramTip);
     },
     saveExtraState(this: Blockly.Block) {
       const p = enclosingDef(this)?.params.find((x) => x.id === this.getFieldValue('PARAM'));
@@ -366,8 +366,8 @@ function defineParamAndReturn() {
       if (this.isInFlyout || e.isUiEvent) return;
       const def = enclosingDef(this);
       const p = def?.params.find((x) => x.id === this.getFieldValue('PARAM'));
-      if (!def) this.setWarningText('「処理 ○ を定義」の中で使ってください。');
-      else if (!p) this.setWarningText('引数を選んでください（消された引数かもしれません）。');
+      if (!def) this.setWarningText(F.useInDef);
+      else if (!p) this.setWarningText(F.paramMissing);
       else {
         this.setWarningText(null);
         if (p.type !== this.savedType) {
@@ -387,16 +387,16 @@ function defineParamAndReturn() {
     init(this: Blockly.Block) {
       this.setColour(FUNCTION_COLOR);
       this.setPreviousStatement(true);
-      this.appendValueInput('VALUE').appendField('結果として');
-      this.appendDummyInput().appendField('を返す');
+      this.appendValueInput('VALUE').appendField(F.returnPre);
+      this.appendDummyInput().appendField(F.returnPost);
       this.setInputsInline(true);
-      this.setTooltip('処理の結果を返して、処理を終える。「返す値」の型を決めた処理の中で使う。');
+      this.setTooltip(F.returnTip);
     },
     onchange(this: Blockly.Block, e: Blockly.Events.Abstract) {
       if (this.isInFlyout || e.isUiEvent) return;
       const def = enclosingDef(this);
       this.setWarningText(
-        !def ? '「処理 ○ を定義」の中で使ってください。' : def.ret === null ? 'この処理は「返す値：返さない」です。定義の「返す値」で型を選んでください。' : null,
+        !def ? F.useInDef : def.ret === null ? F.returnInVoid : null,
       );
       const check = def?.ret && def.ret !== OBJECT ? inputCheckFor(def.ret) : null;
       const conn = this.getInput('VALUE')!.connection!;
@@ -435,7 +435,7 @@ function updateCallShape(block: CallBlock) {
   (def?.params ?? []).forEach((p, i) => {
     const input = block.appendValueInput(`ARG${i}`).setAlign(Blockly.inputs.Align.RIGHT);
     input.setCheck(p.type === OBJECT ? null : inputCheckFor(p.type));
-    input.appendField(`${p.name}（${typeLabel(p.type)}）`);
+    input.appendField(C.argLabel(p.name, typeLabel(p.type)));
     const child = old[i];
     if (child?.outputConnection && input.connection) {
       try {
@@ -461,12 +461,12 @@ function defineCalls() {
         this.isStatement = isStatement;
         this.setColour(FUNCTION_COLOR);
         this.appendDummyInput('HEAD')
-          .appendField('処理')
+          .appendField(isStatement ? F.callPre : F.valuePre)
           .appendField(
             new ApiField({
-              title: isStatement ? '実行する処理を選ぶ' : '結果を使う処理を選ぶ',
-              placeholder: '処理を選ぶ',
-              emptyText: '処理がまだありません。「処理」カテゴリの「処理 ○ を定義」で作ってください。',
+              title: isStatement ? F.pickCall : F.pickValue,
+              placeholder: F.pickFnPlaceholder,
+              emptyText: F.noFunctions,
               items: () =>
                 allFunctions()
                   .filter((d) => isStatement || d.ret !== null)
@@ -484,7 +484,7 @@ function defineCalls() {
             }),
             'FN',
           );
-        this.appendDummyInput('TAIL').appendField(isStatement ? 'を実行' : 'の結果');
+        this.appendDummyInput('TAIL').appendField(isStatement ? F.callPost : F.valuePost);
         if (isStatement) {
           this.setPreviousStatement(true);
           this.setNextStatement(true);
@@ -492,7 +492,7 @@ function defineCalls() {
           this.setOutput(true, null);
         }
         this.setInputsInline(true);
-        this.setTooltip('「処理 ○ を定義」で作った処理を呼ぶ。');
+        this.setTooltip(F.callTip);
       },
       saveExtraState(this: CallBlock) {
         return { ...this.state };
@@ -533,15 +533,15 @@ export function syncFunctionCalls(ws: Blockly.WorkspaceSvg) {
     if (block.isInFlyout || (block.type !== 'vp_fn_call' && block.type !== 'vp_fn_call_value')) continue;
     const b = block as unknown as CallBlock;
     if (!b.state.fn) {
-      b.setWarningText('呼ぶ処理を選んでください。', 'vp-fn');
+      b.setWarningText(F.pickFnFirst, 'vp-fn');
       continue;
     }
     const def = defs.find((d) => d.id === b.state.fn);
     if (!def) {
-      b.setWarningText(`処理「${b.state.def?.name ?? '?'}」が見つかりません（消されたかもしれません）。`, 'vp-fn');
+      b.setWarningText(F.fnMissing(b.state.def?.name ?? '?'), 'vp-fn');
       continue;
     }
-    if (!b.isStatement && def.ret === null) b.setWarningText(`処理「${def.name}」は値を返しません。「を実行」の方を使ってください。`, 'vp-fn');
+    if (!b.isStatement && def.ret === null) b.setWarningText(F.fnNoValue(def.name), 'vp-fn');
     else b.setWarningText(null, 'vp-fn');
     if (JSON.stringify(def) !== JSON.stringify(b.state.def) || b.getFieldValue('FN') !== def.id) {
       Blockly.Events.disable();
@@ -563,12 +563,12 @@ export function functionSuggestions(block: Blockly.Block, fits: (type: string | 
   const def = enclosingDef(block);
   for (const p of def?.params ?? [])
     if (fits(p.type === OBJECT ? undefined : p.type))
-      out.push({ id: `param:${p.id}`, title: `引数「${p.name}」`, subtitle: typeLabel(p.type), state: { type: 'vp_fn_param', fields: { PARAM: p.id }, extraState: { type: p.type } } });
+      out.push({ id: `param:${p.id}`, title: F.suggestParam(p.name), subtitle: typeLabel(p.type), state: { type: 'vp_fn_param', fields: { PARAM: p.id }, extraState: { type: p.type } } });
   for (const d of allFunctions())
     if (d.ret && fits(d.ret === OBJECT ? undefined : d.ret))
       out.push({
         id: `fn:${d.id}`,
-        title: `処理「${d.name}」の結果`,
+        title: F.suggestResult(d.name),
         subtitle: typeLabel(d.ret),
         state: { type: 'vp_fn_call_value', fields: { FN: d.id }, extraState: { fn: d.id, def: d } },
       });
@@ -594,7 +594,7 @@ function registerJava() {
       // if で包むのは、中がすべて return で終わっていても後ろの return が「到達できない文」にならないため
       body = `${g.INDENT}if (true) {\n${g.prefixLines(body, g.INDENT)}${g.INDENT}}\n${g.INDENT}return null;\n`;
     }
-    g.sections.handlers.push(`// 処理「${def.name}」\nprivate ${def.ret ? jType(def.ret) : 'void'} ${fnIdent(def)}(${params}) {\n${body}}`);
+    g.sections.handlers.push(`${M.gen.functionComment(def.name)}\nprivate ${def.ret ? jType(def.ret) : 'void'} ${fnIdent(def)}(${params}) {\n${body}}`);
     return '';
   };
   javaGen.forBlock['vp_fn_param'] = (block) => {

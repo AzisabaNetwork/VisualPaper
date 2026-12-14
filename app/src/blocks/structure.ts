@@ -7,6 +7,7 @@ import { simpleName } from '../api/registry';
 import { javaGen, javaString, JOrder } from '../generator/java';
 import { generator, kotlinString, Order } from '../generator/kotlin';
 import { jaEvent } from '../i18n';
+import { M } from '../i18n/messages';
 import { ApiField } from './apiField';
 import { CheckField } from './checkField';
 import { eventItems, eventLabel } from './describe';
@@ -43,38 +44,39 @@ function hat(block: Blockly.Block) {
 }
 
 export function registerStructureBlocks() {
+  const S = M.structure;
   Blockly.Blocks['vp_event'] = {
     init(this: Blockly.Block) {
       hat(this);
       // イベント名はもともと「〜とき」で終わるので、後ろに「が起きたとき」は付けない
       this.appendDummyInput()
-        .appendField('イベント')
+        .appendField(S.event)
         .appendField(
           new ApiField({
-            title: 'イベントを選ぶ',
-            placeholder: 'いつ動くか選ぶ',
+            title: S.pickEvent,
+            placeholder: S.pickEventPlaceholder,
             items: () => eventItems(),
             label: (v) => jaEvent(v)?.name ?? eventLabel(v),
           }),
           'EVENT',
         );
       this.appendDummyInput()
-        .appendField('優先度')
+        .appendField(S.priority)
         .appendField(
-          new Blockly.FieldDropdown([
-            ['普通', 'NORMAL'], ['高い', 'HIGH'], ['最高', 'HIGHEST'], ['低い', 'LOW'], ['最低', 'LOWEST'], ['監視のみ', 'MONITOR'],
-          ]),
+          new Blockly.FieldDropdown(
+            (['NORMAL', 'HIGH', 'HIGHEST', 'LOW', 'LOWEST', 'MONITOR'] as const).map((p) => [S.priorities[p], p]),
+          ),
           'PRIORITY',
         )
-        .appendField('すでにキャンセルされていたら動かない')
+        .appendField(S.ignoreCancelled)
         .appendField(new CheckField('FALSE'), 'IGNORE_CANCELLED');
       this.appendStatementInput('DO');
       this.setTooltip(() => {
         const ev = this.getFieldValue('EVENT');
-        if (!ev) return 'イベントを選んでください。';
+        if (!ev) return S.pickEventFirst;
         const c = api().get(ev);
         const ja = jaEvent(ev);
-        return `${ja?.name ?? simpleName(ev)}\n${ja?.desc ?? c?.doc ?? ''}\n${c?.cancel ? '（キャンセルできる）' : '（キャンセルできない）'}`;
+        return `${ja?.name ?? simpleName(ev)}\n${ja?.desc ?? c?.doc ?? ''}\n${c?.cancel ? S.canCancel : S.cannotCancel}`;
       });
     },
   };
@@ -107,20 +109,17 @@ export function registerStructureBlocks() {
     init(this: Blockly.Block) {
       hat(this);
       this.appendDummyInput()
-        .appendField('コマンド /')
+        .appendField(S.commandPre)
         .appendField(new Blockly.FieldTextInput('hello', (v) => v.toLowerCase().replace(/[^a-z0-9_-]/g, '') || null), 'NAME')
-        .appendField('が実行されたとき');
-      this.appendDummyInput().appendField('説明').appendField(new Blockly.FieldTextInput('（コマンドの説明）'), 'DESC');
+        .appendField(S.commandPost);
+      this.appendDummyInput().appendField(S.description).appendField(new Blockly.FieldTextInput(S.commandDescDefault), 'DESC');
       this.appendDummyInput()
-        .appendField('使える権限')
+        .appendField(S.permission)
         .appendField(new Blockly.FieldTextInput(''), 'PERMISSION')
-        .appendField('（空なら誰でも）');
+        .appendField(S.permissionNote);
       this.appendStatementInput('DO');
-      this.appendStatementInput('SUGGEST').appendField('Tab で出す候補');
-      this.setTooltip(
-        'プレイヤーやコンソールがこのコマンドを実行したときに動く。中では「コマンドの実行者」「コマンドの引数」が使える。\n' +
-          '「Tab で出す候補」に「候補として … を出す」を入れると、入力中に Tab で候補が出る。',
-      );
+      this.appendStatementInput('SUGGEST').appendField(S.suggestInput);
+      this.setTooltip(S.commandTip);
     },
   };
   generator.forBlock['vp_command'] = (block, gen) => {
@@ -161,8 +160,8 @@ export function registerStructureBlocks() {
   };
 
   for (const [type, label, section, tip] of [
-    ['vp_on_enable', 'プラグインが有効になったとき', 'enable', 'サーバー起動時やリロード時、プラグインが読み込まれた直後に 1 回動く。'],
-    ['vp_on_disable', 'プラグインが無効になるとき', 'disable', 'サーバー停止時など、プラグインが止まる直前に 1 回動く。'],
+    ['vp_on_enable', S.onEnable, 'enable', S.onEnableTip],
+    ['vp_on_disable', S.onDisable, 'disable', S.onDisableTip],
   ] as const) {
     Blockly.Blocks[type] = {
       init(this: Blockly.Block) {
@@ -189,9 +188,9 @@ export function registerStructureBlocks() {
   Blockly.Blocks['vp_event_this'] = {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
-      this.appendDummyInput().appendField('このイベント');
+      this.appendDummyInput().appendField(S.eventThis);
       this.setOutput(true, null);
-      this.setTooltip('いま起きているイベント。「〜の … を呼ぶ」ブロックにつなぐと、イベントの情報（プレイヤー・ブロックなど）を取り出せる。');
+      this.setTooltip(S.eventThisTip);
     },
     valueType(this: Blockly.Block): string {
       return nearestContext(this, ['vp_event'])?.getFieldValue('EVENT') || 'org.bukkit.event.Event';
@@ -203,7 +202,7 @@ export function registerStructureBlocks() {
       const check = outputCheck(ev ?? 'org.bukkit.event.Event');
       const cur = this.outputConnection?.getCheck();
       if (JSON.stringify(cur) !== JSON.stringify(check)) this.setOutput(true, check);
-      this.setWarningText(ctx ? null : '「イベント」ブロックの中で使ってください。');
+      this.setWarningText(ctx ? null : S.useInEvent);
     },
   };
   generator.forBlock['vp_event_this'] = () => ['event', Order.ATOMIC];
@@ -213,18 +212,18 @@ export function registerStructureBlocks() {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
       this.appendDummyInput()
-        .appendField('イベントを')
-        .appendField(new Blockly.FieldDropdown([['キャンセルする', 'TRUE'], ['キャンセルしない', 'FALSE']]), 'VALUE');
+        .appendField(S.cancelPre)
+        .appendField(new Blockly.FieldDropdown([[S.cancelTrue, 'TRUE'], [S.cancelFalse, 'FALSE']]), 'VALUE');
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setTooltip('キャンセルすると、その出来事自体が起きなかったことになる（例：ブロックが壊れない、チャットが送られない）。');
+      this.setTooltip(S.cancelTip);
     },
     onchange(this: Blockly.Block) {
       if (this.isInFlyout) return;
       const ctx = nearestContext(this, ['vp_event']);
       const ev = ctx?.getFieldValue('EVENT');
-      if (!ctx) this.setWarningText('「イベント」ブロックの中で使ってください。');
-      else if (ev && !api().get(ev)?.cancel) this.setWarningText('このイベントはキャンセルできません。');
+      if (!ctx) this.setWarningText(S.useInEvent);
+      else if (ev && !api().get(ev)?.cancel) this.setWarningText(S.notCancellable);
       else this.setWarningText(null);
     },
   };
@@ -237,9 +236,9 @@ export function registerStructureBlocks() {
   Blockly.Blocks['vp_cmd_sender'] = {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
-      this.appendDummyInput().appendField('コマンドの実行者');
+      this.appendDummyInput().appendField(S.sender);
       this.setOutput(true, outputCheck('org.bukkit.command.CommandSender'));
-      this.setTooltip('コマンドを実行した人（プレイヤーかコンソール）。プレイヤーとして使うには「〜として扱う」でプレイヤーにする。');
+      this.setTooltip(S.senderTip);
     },
   };
   generator.forBlock['vp_cmd_sender'] = () => ['source.sender', Order.POSTFIX];
@@ -249,11 +248,11 @@ export function registerStructureBlocks() {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
       this.appendDummyInput()
-        .appendField('コマンドの引数')
+        .appendField(S.argPre)
         .appendField(new Blockly.FieldNumber(1, 1, 99, 1), 'INDEX')
-        .appendField('番目');
+        .appendField(S.argPost);
       this.setOutput(true, outputCheck('java.lang.String'));
-      this.setTooltip('例：/give steve 3 なら 1 番目が "steve"、2 番目が "3"。無ければ null。');
+      this.setTooltip(S.argTip);
     },
   };
   generator.forBlock['vp_cmd_arg'] = (block) => [`args.getOrNull(${Number(block.getFieldValue('INDEX')) - 1})`, Order.POSTFIX];
@@ -265,7 +264,7 @@ export function registerStructureBlocks() {
   Blockly.Blocks['vp_cmd_arg_count'] = {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
-      this.appendDummyInput().appendField('コマンドの引数の数');
+      this.appendDummyInput().appendField(S.argCount);
       this.setOutput(true, outputCheck('java.lang.Integer'));
     },
   };
@@ -277,9 +276,9 @@ export function registerStructureBlocks() {
   Blockly.Blocks['vp_return'] = {
     init(this: Blockly.Block) {
       this.setColour(COLOR.context);
-      this.appendDummyInput().appendField('ここで処理をやめる');
+      this.appendDummyInput().appendField(S.stop);
       this.setPreviousStatement(true);
-      this.setTooltip('このブロックより後の処理を行わずに終わる。');
+      this.setTooltip(S.stopTip);
     },
   };
   generator.forBlock['vp_return'] = (block) => {
@@ -290,7 +289,7 @@ export function registerStructureBlocks() {
       const ret = (ctx as Blockly.Block & { state?: { ret: string | null } }).state?.ret;
       if (!ret) return 'return\n';
       if (ret === 'java.lang.Object') return 'return null\n';
-      return 'throw IllegalStateException("処理が値を返さずに終わりました")\n';
+      return `throw IllegalStateException(${kotlinString(M.gen.noReturnValue)})\n`;
     }
     const label: Record<string, string> = {
       vp_run_later: '@Runnable',

@@ -32,13 +32,17 @@
       <button id="btn-code">Kotlin を表示</button>
       <button id="btn-export">書き出す</button>
       <button id="btn-build" class="primary">ビルド</button>
-      <label class="theme-select" title="表示テーマ">
-        表示
+      <label id="theme-label" class="theme-select" title="表示テーマ">
+        <span id="theme-text">表示</span>
         <select id="set-theme">
           <option value="system">システム</option>
           <option value="light">ライト</option>
           <option value="dark">ダーク</option>
         </select>
+      </label>
+      <label id="lang-label" class="theme-select" title="画面の言語">
+        <svg class="lang-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <select id="set-lang"></select>
       </label>
     </header>
     <main class="main">
@@ -46,7 +50,7 @@
       <div class="canvas">
         <div id="blockly"></div>
         <div id="empty-hint" class="empty-hint hidden">
-          <p>このページはまだ空です。<br />左の「いつ動くか」からブロックを置くか、テンプレートから始めましょう。</p>
+          <p id="empty-text">このページはまだ空です。<br />左の「いつ動くか」からブロックを置くか、テンプレートから始めましょう。</p>
           <button id="btn-template-empty" class="primary">テンプレートから始める</button>
         </div>
       </div>
@@ -60,7 +64,7 @@
     </main>
     <div id="log-panel" class="log-panel hidden">
       <div class="code-head">
-        <span>ビルドログ</span>
+        <span id="log-title">ビルドログ</span>
         <button id="btn-log-close">閉じる</button>
       </div>
       <pre id="log"></pre>
