@@ -50,6 +50,7 @@ pnpm tauri build
 ```
 
 `app/src-tauri/target/release/bundle/` にインストーラー（Windows なら `.msi` / `.exe`）ができます。
+Windows のインストーラーは日本語と英語に対応しています。`.exe`（NSIS）は OS の言語で表示され、`.msi` は言語ごとに 2 つ（`_ja-JP` / `_en-US`）できます。
 
 ### リリースを出す（自動）
 

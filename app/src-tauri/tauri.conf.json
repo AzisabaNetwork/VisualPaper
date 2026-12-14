@@ -35,11 +35,13 @@
     ],
     "windows": {
       "nsis": {
+        "languages": ["English", "Japanese"],
         "installerIcon": "icons/icon.ico",
         "headerImage": "icons/installer/nsis-header.bmp",
         "sidebarImage": "icons/installer/nsis-sidebar.bmp"
       },
       "wix": {
+        "language": ["en-US", "ja-JP"],
         "bannerPath": "icons/installer/wix-banner.bmp",
         "dialogImagePath": "icons/installer/wix-dialog.bmp"
       }
