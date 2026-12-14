@@ -50,6 +50,7 @@ pnpm tauri build
 ```
 
 Installers (`.msi` / `.exe` on Windows) are created in `app/src-tauri/target/release/bundle/`.
+The Windows installers support English and Japanese. The `.exe` (NSIS) follows the OS language, and two `.msi` files are made, one per language (`_en-US` / `_ja-JP`).
 
 ### Publishing a release (automatic)
 
