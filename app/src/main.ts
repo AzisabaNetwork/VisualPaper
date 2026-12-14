@@ -11,6 +11,7 @@ import { registerProjectBlocks } from './blocks/projectBlocks';
 import { defsFromJson, defsFromWorkspace, registerFunctionBlocks, setFunctionProvider, syncFunctionCalls } from './blocks/functionBlocks';
 import { openTextDialog } from './ui/textDialog';
 import { openProjectDialog } from './ui/projectDialog';
+import { setupWheel } from './ui/wheel';
 import { applyTheme, blocklyThemeFor, loadThemeChoice, ThemeChoice, watchSystemTheme } from './ui/theme';
 import { toolboxFor } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
@@ -529,11 +530,13 @@ async function main() {
     toolbox: toolboxFor(settings.language),
     theme: blocklyThemeFor(themeChoice),
     grid: { spacing: 24, length: 3, colour: '#e2e8f0', snap: true },
-    zoom: { controls: true, wheel: true, startScale: 0.9 },
+    // ホイール・ピンチは setupWheel で扱う（スクロールで移動、ピンチ / Ctrl+ホイールで拡大）
+    zoom: { controls: true, wheel: false, startScale: 0.9 },
     trashcan: true,
     renderer: 'zelos',
     move: { scrollbars: true, drag: true, wheel: false },
   });
+  setupWheel(workspace);
 
   const themeSelect = $<HTMLSelectElement>('set-theme');
   themeSelect.value = themeChoice;
