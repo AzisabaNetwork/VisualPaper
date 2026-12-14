@@ -58,9 +58,10 @@ When a change under `app/` is pushed to `main`, GitHub Actions (`.github/workflo
 tags it automatically and publishes installers for Windows, macOS (Apple Silicon and Intel) and Linux to a GitHub Release.
 
 - The tag is the previous release with the patch number increased by one (`v0.1.0` → `v0.1.1` → …). The very first release uses `version` in `tauri.conf.json`
-- The app version is set from the tag automatically, so there is no need to edit `tauri.conf.json`
+- The app version is set from the tag automatically, so there is no need to edit `tauri.conf.json` just to raise the patch number
 - The release is published only if every OS builds successfully. Otherwise it stays a draft and is rebuilt with the same number on the next push
-- To raise the major or minor number, push that tag by hand (numbering continues from it)
+- To raise the major or minor number, set `version` in `app/package.json`, `app/src-tauri/tauri.conf.json` and `app/src-tauri/Cargo.toml` (and `Cargo.lock`) to the new number (e.g. `0.2.0`) and push. If it is newer than the latest tag, that number (`v0.2.0`) is released, and numbering continues from it
+- You can also push a tag by hand to release that version
 
 ```powershell
 git tag v1.0.0
