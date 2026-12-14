@@ -80,7 +80,7 @@ git push origin v1.0.0
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ [MyPlugin 1.0.0 · Paper 26.3 ⚙]  [Templates][config.yml][Show Kotlin][Export][Build] Theme▼ 🌐▼ │
+│ [MyPlugin 1.0.0 · Paper 26.3 ⚙]  [Templates][config.yml][Show Kotlin][Export][Build][View ▾] │
 ├────────┬────────────┬──────────────────────────┬───────────────┤
 │ Pages   │ Toolbox      │ Workspace (where blocks go)  │ Generated code  │
 │ + outline│ (categories) │                            │ (when shown)    │
@@ -116,12 +116,18 @@ Problems are shown in red under each field, and the settings cannot be saved unt
 
 ### Theme and language
 
-**Theme** at the top right switches between Light, Dark and System (follow the OS).
-The 🌐 menu next to it switches the display language (日本語 / English). It starts with your OS language, and the page reloads when you change it.
+**View ▾** at the top right switches the theme (System, Light or Dark; System follows the OS) and the display language (日本語 / English).
+The language starts with your OS language, and the page reloads when you change it.
 The language applies to the interface, blocks, build log, template texts and comments in the generated code. In English, API descriptions show the English Javadoc summary.
 Both settings are stored separately from the project.
 
 Your work is saved automatically and restored the next time you open the app.
+
+### New version notice
+
+At startup the desktop app checks the latest GitHub release, and if a newer version exists it shows a green button in the top bar (e.g. "v0.2.1 is out").
+Clicking it opens the release page; download the installer and run it to update. Click × to stop being notified about that version.
+Nothing is shown when you are offline.
 
 ### Project files (save / open)
 

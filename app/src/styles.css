@@ -642,14 +642,6 @@ pattern line {
   color: var(--bar-muted);
 }
 
-.theme-select {
-  margin-left: 4px;
-  white-space: nowrap;
-}
-.lang-icon {
-  vertical-align: middle;
-  margin-right: 2px;
-}
 
 /* ---- ファイルメニュー ---- */
 
@@ -865,4 +857,56 @@ pattern line {
 }
 :root[data-theme='dark'] .injectionDiv .blocklyComment .blocklyCommentPreview.blocklyText {
   fill: #e2e8f0;
+}
+
+/* ---- 新しいバージョンのお知らせ ---- */
+.update-chip {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+}
+.update-chip button {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+.update-chip .update-open {
+  border-radius: 4px 0 0 4px;
+}
+.update-chip .update-dismiss {
+  border-radius: 0 4px 4px 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 0 8px;
+}
+.update-chip button:hover {
+  background: #15803d;
+}
+
+/* ---- 表示メニュー ---- */
+.menu-right {
+  left: auto;
+  right: 0;
+  min-width: 180px;
+}
+.menu-label {
+  padding: 6px 12px 2px;
+  font-size: 11px;
+  color: var(--bar-muted);
+}
+.menu-label:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid var(--bar-border);
+  padding-top: 8px;
+}
+.menu button[role='menuitemradio']::before {
+  content: '';
+  width: 1em;
+  flex: none;
+}
+.menu button[aria-checked='true']::before {
+  content: '✓';
+}
+.menu button[role='menuitemradio'] {
+  justify-content: flex-start;
+  gap: 6px;
 }

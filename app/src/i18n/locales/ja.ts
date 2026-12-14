@@ -38,8 +38,9 @@ const ja = {
     configTitle: '設定ファイル（config.yml）の初期内容を書く',
     export: '書き出す',
     build: 'ビルド',
-    view: '表示',
-    viewTitle: '表示テーマ',
+    viewMenu: '表示 ▾',
+    viewMenuTitle: '表示テーマと画面の言語',
+    theme: 'テーマ',
     themeSystem: 'システム',
     themeLight: 'ライト',
     themeDark: 'ダーク',
@@ -189,6 +190,12 @@ const ja = {
   },
 
   check: { yes: '✔ はい', no: '✕ いいえ' },
+
+  update: {
+    available: (version: string) => `${version} が出ました`,
+    openTitle: (version: string) => `新しいバージョン ${version} が出ています。押すとダウンロードページを開きます（インストーラーを入れ直すと更新できます）`,
+    dismiss: 'このバージョンは知らせない',
+  },
 
   // ---------------- 生成するコードのコメントなど ----------------
   gen: {

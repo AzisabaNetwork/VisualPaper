@@ -11,6 +11,7 @@ import { defsFromJson, defsFromWorkspace, registerFunctionBlocks, setFunctionPro
 import { openTextDialog } from './ui/textDialog';
 import { openProjectDialog } from './ui/projectDialog';
 import { blockPageZoom, setupWheel } from './ui/wheel';
+import { checkForUpdate } from './ui/updateNotice';
 import { applyTheme, blocklyThemeFor, loadThemeChoice, ThemeChoice, watchSystemTheme } from './ui/theme';
 import { toolboxFor } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
@@ -89,11 +90,11 @@ function localizeHtml() {
   $('btn-config').title = A.configTitle;
   text('btn-export', A.export);
   text('btn-build', A.build);
-  text('theme-text', A.view);
-  $('theme-label').title = A.viewTitle;
+  text('btn-view', A.viewMenu, A.viewMenuTitle);
+  text('view-theme-label', A.theme);
   const themes: Record<string, string> = { system: A.themeSystem, light: A.themeLight, dark: A.themeDark };
-  for (const o of $<HTMLSelectElement>('set-theme').options) o.textContent = themes[o.value] ?? o.textContent;
-  $('lang-label').title = A.languageTitle;
+  for (const b of $('view-menu').querySelectorAll<HTMLButtonElement>('button[data-theme]')) b.textContent = themes[b.dataset.theme ?? ''] ?? b.textContent;
+  text('view-lang-label', A.language, A.languageTitle);
   const empty = $('empty-text');
   empty.textContent = A.emptyHint[0];
   for (const line of A.emptyHint.slice(1)) empty.append(document.createElement('br'), line);
@@ -102,15 +103,20 @@ function localizeHtml() {
   text('log-title', A.buildLog);
   text('btn-log-close', A.close);
 
-  const langSelect = $<HTMLSelectElement>('set-lang');
-  langSelect.setAttribute('aria-label', A.language);
-  for (const [value, label] of Object.entries(UI_LANGS)) langSelect.append(new Option(label, value));
-  langSelect.value = uiLang;
-  langSelect.addEventListener('change', () => {
-    // 読み込み直す前に今の状態を保存しておく
-    if (workspace) save();
-    setUiLang(langSelect.value as UiLang);
-  });
+  for (const [value, label] of Object.entries(UI_LANGS)) {
+    const b = document.createElement('button');
+    b.role = 'menuitemradio';
+    b.dataset.lang = value;
+    b.textContent = label;
+    b.setAttribute('aria-checked', String(value === uiLang));
+    b.addEventListener('click', () => {
+      if (value === uiLang) return;
+      // 読み込み直す前に今の状態を保存しておく
+      if (workspace) save();
+      setUiLang(value as UiLang);
+    });
+    $('view-langs').append(b);
+  }
 }
 localizeHtml();
 
@@ -269,6 +275,28 @@ async function openFromFile() {
 function newProject() {
   if (!confirmDiscard(M.app.discardNew)) return;
   replaceProject(null, null);
+}
+
+/** 「表示」メニュー（テーマ・画面の言語）。 */
+function setupViewMenu(getTheme: () => ThemeChoice, setTheme: (c: ThemeChoice) => void) {
+  const menu = $('view-menu');
+  const mark = () => {
+    for (const b of menu.querySelectorAll<HTMLButtonElement>('button[data-theme]')) b.setAttribute('aria-checked', String(b.dataset.theme === getTheme()));
+  };
+  mark();
+  $('btn-view').addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.toggle('hidden');
+  });
+  document.addEventListener('click', () => menu.classList.add('hidden'));
+  menu.addEventListener('click', (e) => {
+    const theme = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-theme]')?.dataset.theme;
+    if (theme) {
+      setTheme(theme as ThemeChoice);
+      mark();
+    }
+    menu.classList.add('hidden');
+  });
 }
 
 function setupFileMenu() {
@@ -586,10 +614,8 @@ async function main() {
   setupWheel(workspace);
   blockPageZoom();
 
-  const themeSelect = $<HTMLSelectElement>('set-theme');
-  themeSelect.value = themeChoice;
-  themeSelect.addEventListener('change', () => {
-    themeChoice = themeSelect.value as ThemeChoice;
+  setupViewMenu(() => themeChoice, (c) => {
+    themeChoice = c;
     applyTheme(themeChoice, workspace);
   });
   watchSystemTheme(() => themeChoice, workspace);
@@ -773,6 +799,8 @@ async function main() {
   };
   $('btn-export').addEventListener('click', () => run('export'));
   $('btn-build').addEventListener('click', () => run('build'));
+
+  void checkForUpdate(statusEl);
 
   // 初めて開いたときは、まずプラグインの名前などを決めてもらう
   if (!saved) {
