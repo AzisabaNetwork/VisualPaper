@@ -5,7 +5,7 @@
 
 - Paper の全イベント（449 種）に「いつ起きるか・何が取れるか・キャンセルすると何が起きるか」の日本語説明付き
 - Paper API のメソッド・定数・コンストラクタをブロックから何でも呼べる
-- 出力先の Paper バージョンを切り替え可能（1.21.11 / 26.3）
+- 出力先の Paper バージョンを切り替え可能（1.21.4〜1.21.11、26.1.2、26.2、26.3。Java 21 以降の版。1.21.9 は 1.21.10 で置き換えられたため除外）
 - ビルドはアプリ単体で完結（Gradle 不要）。JDK と依存ライブラリは必要なときだけ自動でダウンロードし、PC にすでにあるものは流用するので、Java を入れておく必要なし
 - プロジェクトを `.vpproj` ファイルに保存・読み込みできる
 - Windows / macOS / Linux 対応（Tauri 製）
@@ -333,7 +333,7 @@ fun onPlayerJoinEvent1(event: org.bukkit.event.player.PlayerJoinEvent) {
 ## 6. 生成されるプラグインについて
 
 - 言語は Kotlin か Java（上部の「言語」で切り替え）、ビルドはアプリ内で行う（「書き出す」で出すプロジェクトは Gradle の Kotlin DSL `build.gradle.kts` 付き）
-- Java のバージョンは Paper に合わせて自動設定（1.21.11 → Java 21、26.3 → Java 25）
+- Java のバージョンは Paper に合わせて自動設定（1.21.x → Java 21、26.x → Java 25）
 - Kotlin の場合、標準ライブラリは jar に同梱せず、`plugin.yml` の `libraries:` でサーバーが起動時にダウンロードします（jar が小さくなります）
 - Java の場合、検査例外を投げるメソッド（`throws IOException` など）は `unchecked(...)` で包んで呼びます。例外が起きたら `RuntimeException` として投げ直します
 - コマンドは Paper の `registerCommand` で登録するので、`plugin.yml` への記述は不要です

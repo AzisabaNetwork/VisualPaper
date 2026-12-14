@@ -1,4 +1,12 @@
 [
+  {"label":"1.21.4","paperVersion":"1.21.4-R0.1-SNAPSHOT","javaVersion":21},
+  {"label":"1.21.5","paperVersion":"1.21.5-R0.1-SNAPSHOT","javaVersion":21},
+  {"label":"1.21.6","paperVersion":"1.21.6-R0.1-SNAPSHOT","javaVersion":21},
+  {"label":"1.21.7","paperVersion":"1.21.7-R0.1-SNAPSHOT","javaVersion":21},
+  {"label":"1.21.8","paperVersion":"1.21.8-R0.1-SNAPSHOT","javaVersion":21},
+  {"label":"1.21.10","paperVersion":"1.21.10-R0.1-SNAPSHOT","javaVersion":21},
   {"label":"1.21.11","paperVersion":"1.21.11-R0.1-SNAPSHOT","javaVersion":21},
+  {"label":"26.1.2","paperVersion":"26.1.2.build.74-stable","javaVersion":25},
+  {"label":"26.2","paperVersion":"26.2.build.135-stable","javaVersion":25},
   {"label":"26.3","paperVersion":"26.3.build.273-stable","javaVersion":25}
 ]

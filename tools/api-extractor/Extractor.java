@@ -585,12 +585,22 @@ public class Extractor {
 
     static void updateIndex(Path outDir, String label, String version, int javaVersion) throws IOException {
         Path index = outDir.resolve("index.json");
-        Map<String, String> entries = new TreeMap<>();
+        // 1.21.4 < 1.21.10 < 26.1.2 のように、数字として並べる（古い順。最後が最新）
+        Map<String, String> entries = new TreeMap<>(Extractor::compareVersions);
         if (Files.exists(index)) {
             Matcher m = Pattern.compile("\\{\"label\":\"([^\"]+)\"[^}]*}").matcher(Files.readString(index));
             while (m.find()) entries.put(m.group(1), m.group(0));
         }
         entries.put(label, "{\"label\":" + q(label) + ",\"paperVersion\":" + q(version) + ",\"javaVersion\":" + javaVersion + "}");
         Files.writeString(index, "[\n  " + String.join(",\n  ", entries.values()) + "\n]\n");
+    }
+
+    static int compareVersions(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? Integer.parseInt(x[i]) : 0, q = i < y.length ? Integer.parseInt(y[i]) : 0;
+            if (p != q) return Integer.compare(p, q);
+        }
+        return 0;
     }
 }
