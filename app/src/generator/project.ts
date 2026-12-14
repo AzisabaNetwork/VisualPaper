@@ -224,6 +224,32 @@ export interface ProjectFile {
   content: string;
 }
 
+/** コンパイル時だけ使う依存（jar には入れない）。build.gradle.kts とアプリ内ビルドで共通。 */
+export function compileOnlyDependencies(version: ApiVersion): string[] {
+  return [`io.papermc.paper:paper-api:${version.paperVersion}`];
+}
+
+/** アプリ内ビルド（Rust 側）に渡す設定。 */
+export interface BuildSpec {
+  name: string;
+  version: string;
+  language: Lang;
+  javaVersion: number;
+  kotlinVersion?: string;
+  dependencies: string[];
+}
+
+export function buildSpec(settings: PluginSettings, version: ApiVersion): BuildSpec {
+  return {
+    name: settings.name,
+    version: settings.version,
+    language: settings.language,
+    javaVersion: version.javaVersion,
+    kotlinVersion: settings.language === 'kotlin' ? KOTLIN_VERSION : undefined,
+    dependencies: compileOnlyDependencies(version),
+  };
+}
+
 function repositoriesAndDependencies(settings: PluginSettings, version: ApiVersion): string {
   return (
     `group = "${settings.packageName}"\n` +
@@ -233,7 +259,7 @@ function repositoriesAndDependencies(settings: PluginSettings, version: ApiVersi
     '    maven("https://repo.papermc.io/repository/maven-public/")\n' +
     '}\n\n' +
     'dependencies {\n' +
-    `    compileOnly("io.papermc.paper:paper-api:${version.paperVersion}")\n` +
+    compileOnlyDependencies(version).map((d) => `    compileOnly("${d}")\n`).join('') +
     '}\n\n'
   );
 }
@@ -272,7 +298,7 @@ function javaBuildScript(settings: PluginSettings, version: ApiVersion): string 
   );
 }
 
-/** Gradle プロジェクト一式（gradle wrapper 本体は Rust 側で用意する）。 */
+/** Gradle プロジェクト一式。アプリ内のビルドは Gradle を使わないが、IntelliJ IDEA などで開けるように書き出す。 */
 export function generateProjectFiles(ws: Blockly.Workspace, settings: PluginSettings, version: ApiVersion): ProjectFile[] {
   const pkgPath = settings.packageName.replace(/\./g, '/');
   const java = settings.language === 'java';

@@ -10,6 +10,15 @@
   <body>
     <header class="topbar">
       <div class="brand">VisualPaper</div>
+      <div class="file-menu">
+        <button id="btn-file" title="プロジェクトをファイルに保存・ファイルから開く">ファイル ▾</button>
+        <div id="file-menu" class="menu hidden" role="menu">
+          <button data-act="new" role="menuitem">新しいプロジェクト</button>
+          <button data-act="open" role="menuitem">開く…<kbd>Ctrl+O</kbd></button>
+          <button data-act="save" role="menuitem">保存<kbd>Ctrl+S</kbd></button>
+          <button data-act="saveAs" role="menuitem">名前を付けて保存…<kbd>Ctrl+Shift+S</kbd></button>
+        </div>
+      </div>
       <button id="btn-project" class="project-chip" title="プロジェクト設定（plugin.yml の名前・作者・説明など）">
         <span id="chip-name" class="chip-name"></span>
         <span id="chip-meta" class="chip-meta"></span>
