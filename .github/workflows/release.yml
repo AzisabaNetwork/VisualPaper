@@ -4,6 +4,8 @@
 # タグの決め方:
 #   - これまでのタグがなければ app/src-tauri/tauri.conf.json の version（例: 0.1.0 → v0.1.0）
 #   - あれば最新のタグのパッチ番号を 1 つ上げる（v0.1.0 → v0.1.1）
+#   - tauri.conf.json の version が最新のタグより新しければ、その version（例: 0.2.0 → v0.2.0）。
+#     マイナー・メジャー番号を上げたいときは、tauri.conf.json などの version を書き換えて push する
 #   - 手で v1.0.0 などのタグを push すると、そのバージョンでリリースし、以降はそこから上がっていく
 name: Release
 
@@ -54,8 +56,12 @@ jobs:
             TAG="${INPUT_TAG}"
           else
             LATEST=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            CONFIGURED="v$(jq -r .version app/src-tauri/tauri.conf.json)"
             if [ -z "$LATEST" ]; then
-              TAG="v$(jq -r .version app/src-tauri/tauri.conf.json)"
+              TAG="$CONFIGURED"
+            elif [ "$CONFIGURED" != "$LATEST" ] && [ "$(printf '%s\n%s\n' "$LATEST" "$CONFIGURED" | sort -V | tail -n 1)" = "$CONFIGURED" ]; then
+              # 設定ファイルの version が上がっていれば、それをそのまま使う
+              TAG="$CONFIGURED"
             else
               IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
               TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
