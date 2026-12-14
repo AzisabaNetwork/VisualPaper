@@ -3,6 +3,7 @@
 // いつも「✔ はい / ✕ いいえ」を出し、見た目も文字の欄と変える（☐ は字体によって「ロ」に見えるので使わない）。値は標準と同じ 'TRUE' / 'FALSE'。
 
 import * as Blockly from 'blockly/core';
+import { M } from '../i18n/messages';
 
 export class CheckField extends Blockly.Field {
   override EDITABLE = true;
@@ -35,7 +36,7 @@ export class CheckField extends Blockly.Field {
   }
 
   protected override getText_(): string {
-    return this.getValue() === 'TRUE' ? '✔ はい' : '✕ いいえ';
+    return this.getValue() === 'TRUE' ? M.check.yes : M.check.no;
   }
 
   protected override showEditor_(): void {

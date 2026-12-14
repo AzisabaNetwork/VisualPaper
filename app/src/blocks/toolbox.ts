@@ -1,6 +1,9 @@
 // ツールボックス（左のブロック一覧）。
 
 import { Lang, LANGS } from '../generator/lang';
+import { M } from '../i18n/messages';
+
+const T = M.toolbox;
 
 const num = (n: number) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
 const txt = (t: string) => ({ shadow: { type: 'text', fields: { TEXT: t } } });
@@ -11,7 +14,7 @@ export const toolboxFor = (lang: Lang) => ({
   contents: [
     {
       kind: 'category',
-      name: 'いつ動くか',
+      name: T.when,
       colour: '#c2410c',
       contents: [
         { kind: 'block', type: 'vp_event' },
@@ -22,10 +25,10 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: 'イベント・コマンド',
+      name: T.eventsCommands,
       colour: '#b45309',
       contents: [
-        { kind: 'label', text: 'イベントの中で' },
+        { kind: 'label', text: T.inEvent },
         { kind: 'block', type: 'vp_event_this' },
         {
           kind: 'block',
@@ -33,15 +36,15 @@ export const toolboxFor = (lang: Lang) => ({
           inputs: { TARGET: { block: { type: 'vp_event_this' } } },
         },
         { kind: 'block', type: 'vp_cancel_event' },
-        { kind: 'label', text: 'コマンドの中で' },
+        { kind: 'label', text: T.inCommand },
         { kind: 'block', type: 'vp_cmd_sender' },
         { kind: 'block', type: 'vp_cmd_arg' },
         { kind: 'block', type: 'vp_cmd_arg_count' },
-        { kind: 'label', text: 'Tab で出す候補の中で' },
+        { kind: 'label', text: T.inSuggest },
         { kind: 'block', type: 'vp_suggest', inputs: { LIST: { block: { type: 'vp_text_list' } } } },
         { kind: 'block', type: 'vp_online_names' },
         { kind: 'block', type: 'vp_world_names' },
-        { kind: 'label', text: '共通' },
+        { kind: 'label', text: T.common },
         { kind: 'block', type: 'vp_return' },
       ],
     },
@@ -50,28 +53,28 @@ export const toolboxFor = (lang: Lang) => ({
       name: 'Paper API',
       colour: '#2563eb',
       contents: [
-        { kind: 'label', text: '値の機能を使う（つないだ値の型に合わせて一覧が出る）' },
+        { kind: 'label', text: T.useValue },
         { kind: 'block', type: 'vp_call' },
         { kind: 'block', type: 'vp_call_stmt' },
-        { kind: 'label', text: 'クラスから使う' },
+        { kind: 'label', text: T.fromClass },
         { kind: 'block', type: 'vp_static' },
         { kind: 'block', type: 'vp_static_stmt' },
         { kind: 'block', type: 'vp_new' },
         { kind: 'block', type: 'vp_constant' },
-        { kind: 'label', text: '型' },
+        { kind: 'label', text: T.types },
         { kind: 'block', type: 'vp_as' },
         { kind: 'block', type: 'vp_is' },
       ],
     },
     {
       kind: 'category',
-      name: 'メッセージ・サーバー',
+      name: T.messages,
       colour: '#0f766e',
       contents: [
-        { kind: 'block', type: 'vp_send_message', inputs: { MESSAGE: txt('<green>こんにちは！') } },
-        { kind: 'block', type: 'vp_broadcast', inputs: { MESSAGE: txt('<gold>お知らせ') } },
-        { kind: 'block', type: 'vp_minimessage', inputs: { TEXT: txt('<red>赤い文字') } },
-        { kind: 'block', type: 'vp_log', inputs: { TEXT: txt('動きました') } },
+        { kind: 'block', type: 'vp_send_message', inputs: { MESSAGE: txt(T.hello) } },
+        { kind: 'block', type: 'vp_broadcast', inputs: { MESSAGE: txt(T.notice) } },
+        { kind: 'block', type: 'vp_minimessage', inputs: { TEXT: txt(T.redText) } },
+        { kind: 'block', type: 'vp_log', inputs: { TEXT: txt(T.itWorked) } },
         { kind: 'block', type: 'vp_server' },
         { kind: 'block', type: 'vp_online_names' },
         { kind: 'block', type: 'vp_world_names' },
@@ -80,7 +83,7 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: 'タイマー',
+      name: T.timers,
       colour: '#7c3aed',
       contents: [
         { kind: 'block', type: 'vp_run_later', inputs: { SECONDS: num(3) } },
@@ -90,28 +93,28 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: '設定ファイル・権限',
+      name: T.configPerms,
       colour: '#be185d',
       contents: [
-        { kind: 'label', text: 'config.yml（初期内容は上の「config.yml」ボタンで書く）' },
+        { kind: 'label', text: T.configLabel },
         { kind: 'block', type: 'vp_config_get', inputs: { PATH: txt('message') } },
         { kind: 'block', type: 'vp_config_set', inputs: { PATH: txt('message') } },
         { kind: 'block', type: 'vp_config_save' },
         { kind: 'block', type: 'vp_config_reload' },
-        { kind: 'label', text: '権限（plugin.yml に登録される）' },
+        { kind: 'label', text: T.permLabel },
         { kind: 'block', type: 'vp_permission' },
       ],
     },
     {
       kind: 'category',
-      name: '処理（使い回し）',
+      name: T.functions,
       colour: '#0369a1',
       contents: [
-        { kind: 'label', text: '同じ処理に名前を付けて、何か所からでも使う' },
+        { kind: 'label', text: T.functionsLabel },
         { kind: 'block', type: 'vp_function' },
         { kind: 'block', type: 'vp_fn_call' },
         { kind: 'block', type: 'vp_fn_call_value' },
-        { kind: 'label', text: '「処理 ○ を定義」の中で' },
+        { kind: 'label', text: T.inFunction },
         { kind: 'block', type: 'vp_fn_param' },
         { kind: 'block', type: 'vp_fn_return' },
       ],
@@ -119,7 +122,7 @@ export const toolboxFor = (lang: Lang) => ({
     { kind: 'sep' },
     {
       kind: 'category',
-      name: '条件',
+      name: T.logic,
       categorystyle: 'logic_category',
       contents: [
         { kind: 'block', type: 'controls_if' },
@@ -133,7 +136,7 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: '繰り返し',
+      name: T.loops,
       categorystyle: 'loop_category',
       contents: [
         { kind: 'block', type: 'controls_repeat_ext', inputs: { TIMES: num(10) } },
@@ -145,7 +148,7 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: '数値',
+      name: T.math,
       categorystyle: 'math_category',
       contents: [
         { kind: 'block', type: 'math_number' },
@@ -157,7 +160,7 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: 'テキスト',
+      name: T.text,
       categorystyle: 'text_category',
       contents: [
         { kind: 'block', type: 'text' },
@@ -168,7 +171,7 @@ export const toolboxFor = (lang: Lang) => ({
     },
     {
       kind: 'category',
-      name: 'リスト',
+      name: T.lists,
       categorystyle: 'list_category',
       contents: [
         { kind: 'block', type: 'vp_list_empty' },
@@ -182,7 +185,7 @@ export const toolboxFor = (lang: Lang) => ({
         { kind: 'block', type: 'lists_isEmpty' },
       ],
     },
-    { kind: 'category', name: '変数', categorystyle: 'variable_category', custom: 'VARIABLE' },
+    { kind: 'category', name: T.variables, categorystyle: 'variable_category', custom: 'VARIABLE' },
     { kind: 'sep' },
     {
       kind: 'category',

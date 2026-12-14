@@ -9,6 +9,7 @@
 
 import * as Blockly from 'blockly/core';
 import { api } from '../api/current';
+import { M } from '../i18n/messages';
 import { boxed, erase, MemberData, NUMBER_TYPES } from '../api/registry';
 import { realTarget, typeOfBlock } from '../blocks/types';
 import { PluginGenerator } from './base';
@@ -80,7 +81,7 @@ export class JavaGenerator extends PluginGenerator {
         'private interface ThrowingSupplier<T> {\n    T get() throws Exception;\n}\n\n' +
         '@FunctionalInterface\n' +
         'private interface ThrowingRunnable {\n    void run() throws Exception;\n}\n\n' +
-        '/** 検査例外を投げるメソッドを呼ぶ（例外は RuntimeException に包んで投げ直す）。 */\n' +
+        M.gen.unchecked + '\n' +
         'private static <T> T unchecked(ThrowingSupplier<T> body) {\n' +
         '    try {\n        return body.get();\n    } catch (RuntimeException e) {\n        throw e;\n' +
         '    } catch (Exception e) {\n        throw new RuntimeException(e);\n    }\n}\n\n' +

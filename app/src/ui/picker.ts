@@ -1,5 +1,7 @@
 // 検索つきの選択ダイアログ（イベント・クラス・メソッドなどを選ぶ）。
 
+import { M } from '../i18n/messages';
+
 export interface PickerItem {
   id: string;
   title: string;          // 一番大きく出す名前（日本語名があればそれ）
@@ -29,8 +31,8 @@ export function openPicker(opts: PickerOptions): Promise<string | null> {
       <div class="picker" role="dialog" aria-modal="true">
         <div class="picker-head">
           <div class="picker-title"></div>
-          <input class="picker-search" type="search" placeholder="検索（日本語・英語どちらでも）" />
-          <label class="picker-dep"><input type="checkbox" /> 非推奨も表示</label>
+          <input class="picker-search" type="search" placeholder="${M.picker.search}" />
+          <label class="picker-dep"><input type="checkbox" /> ${M.picker.showDeprecated}</label>
         </div>
         <div class="picker-body">
           <ul class="picker-list"></ul>
@@ -63,7 +65,7 @@ export function openPicker(opts: PickerOptions): Promise<string | null> {
       const sub = document.createElement('code');
       sub.textContent = item.subtitle ?? '';
       const p = document.createElement('p');
-      p.textContent = item.description ?? '説明はまだありません。';
+      p.textContent = item.description ?? M.picker.noDescription;
       detail.append(h, sub, p);
       if (item.badge) {
         const b = document.createElement('div');
@@ -85,7 +87,7 @@ export function openPicker(opts: PickerOptions): Promise<string | null> {
       if (!shown.length) {
         const li = document.createElement('li');
         li.className = 'picker-empty';
-        li.textContent = opts.emptyText ?? '見つかりません';
+        li.textContent = opts.emptyText ?? M.picker.notFound;
         list.append(li);
         showDetail(undefined);
         return;
@@ -107,7 +109,7 @@ export function openPicker(opts: PickerOptions): Promise<string | null> {
       if (matches.length > MAX_SHOWN) {
         const li = document.createElement('li');
         li.className = 'picker-empty';
-        li.textContent = `ほか ${matches.length - MAX_SHOWN} 件。検索で絞り込んでください。`;
+        li.textContent = M.picker.more(matches.length - MAX_SHOWN);
         list.append(li);
       }
       const cur = shown.findIndex((it) => it.id === opts.current);

@@ -10,35 +10,17 @@ import { classLabel, methodLabel, signature } from './describe';
 import { nearestContext } from './structure';
 import { isSlot, outputCheck, realTarget, SLOT_TYPE } from './types';
 import { functionSuggestions } from './functionBlocks';
+import { M } from '../i18n/messages';
+import { uiLang } from '../i18n/locale';
+
+const T = M.slot;
+const C = M.common;
 
 /** 入れ口ごとの案内（何を入れるところか）。ここにない入れ口は入れられる型から決める。 */
-const HINTS: Record<string, Record<string, string>> = {
-  vp_send_message: { TARGET: '送る相手', MESSAGE: 'メッセージ' },
-  vp_broadcast: { MESSAGE: 'メッセージ' },
-  vp_minimessage: { TEXT: 'テキスト' },
-  vp_log: { TEXT: 'テキスト' },
-  vp_run_later: { SECONDS: '秒数' },
-  vp_run_timer: { PERIOD: '間隔（秒）', DELAY: '待ち時間（秒）' },
-  vp_call: { TARGET: '対象' },
-  vp_call_stmt: { TARGET: '対象' },
-  vp_as: { VALUE: '値' },
-  vp_is: { VALUE: '値' },
-  vp_config_get: { PATH: '設定の名前' },
-  vp_config_set: { PATH: '設定の名前', VALUE: '値' },
-  vp_list_add: { LIST: 'リスト', ITEM: '追加するもの' },
-  vp_list_remove: { LIST: 'リスト', ITEM: '取り除くもの' },
-  vp_list_contains: { LIST: 'リスト', ITEM: '探すもの' },
-  vp_list_get: { LIST: 'リスト', INDEX: '番号' },
-  vp_suggest: { LIST: '候補のリスト' },
-  vp_fn_return: { VALUE: '返す値' },
-};
+const HINTS = M.slot.hints;
 
 /** 案内の下に添える例。 */
-const EXAMPLES: Record<string, Record<string, string>> = {
-  vp_send_message: { TARGET: 'プレイヤーなど' },
-  vp_call: { TARGET: 'プレイヤー・イベントなど' },
-  vp_call_stmt: { TARGET: 'プレイヤー・イベントなど' },
-};
+const EXAMPLES = M.slot.examples;
 
 const FROM_ALIAS: Record<string, string> = {
   String: 'java.lang.String',
@@ -48,12 +30,12 @@ const FROM_ALIAS: Record<string, string> = {
 };
 
 const BASIC_LABEL: Record<string, string> = {
-  'java.lang.String': 'テキスト',
-  'java.lang.Number': '数',
-  'java.lang.Integer': '数',
-  'java.lang.Double': '数',
-  'java.lang.Boolean': 'true / false',
-  'java.util.List': 'リスト',
+  'java.lang.String': C.text,
+  'java.lang.Number': C.number,
+  'java.lang.Integer': C.number,
+  'java.lang.Double': C.number,
+  'java.lang.Boolean': C.bool,
+  'java.util.List': C.list,
 };
 
 /** 案内ブロックの中の文字。クリックで候補を出す。保存はされない（毎回つけ直す）。 */
@@ -67,7 +49,7 @@ class SlotHintField extends Blockly.Field {
   }
 
   constructor() {
-    super('▼ 選ぶ');
+    super(T.choose);
   }
 
   override initView() {
@@ -90,7 +72,7 @@ export function registerSlotBlock() {
       this.appendDummyInput().appendField(new SlotHintField(), 'HINT');
       this.setOutput(true, null);
       this.setColour('#ffffff');
-      this.setTooltip('ここに入れるものを選ぶ（クリック）。左のツールボックスからブロックを持ってきても入れられる。');
+      this.setTooltip(T.tip);
     },
   };
 }
@@ -116,7 +98,7 @@ function getterItems(refs: MethodRef[], check: string[] | null, prefix: string, 
       const ja = jaMethod(r.owner, r.key);
       return {
         id: `get:${prefix}:${r.key}`,
-        title: `${prefix}の ${methodLabel(r)}`,
+        title: T.getter(prefix, methodLabel(r)),
         subtitle: `${signature(r.member)}   [${simpleName(r.owner)}]`,
         description: ja?.desc ?? r.member.doc,
         searchText: r.member.n,
@@ -128,7 +110,7 @@ function getterItems(refs: MethodRef[], check: string[] | null, prefix: string, 
         },
       };
     })
-    .sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+    .sort((a, b) => a.title.localeCompare(b.title, uiLang));
 }
 
 function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[] {
@@ -142,8 +124,8 @@ function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[]
   if (ev) {
     const self = { type: 'vp_event_this' };
     if (fits(check, ev))
-      out.push({ id: 'event', title: 'このイベント', subtitle: simpleName(ev), description: 'いま起きているイベントそのもの。', state: self });
-    out.push(...getterItems(api().instanceMethods(ev), check, 'このイベント', self, ev));
+      out.push({ id: 'event', title: M.structure.eventThis, subtitle: simpleName(ev), description: T.eventDesc, state: self });
+    out.push(...getterItems(api().instanceMethods(ev), check, M.structure.eventThis, self, ev));
   }
 
   // コマンドの中
@@ -151,13 +133,13 @@ function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[]
     const sender = 'org.bukkit.command.CommandSender';
     const player = 'org.bukkit.entity.Player';
     if (fits(check, sender))
-      out.push({ id: 'sender', title: 'コマンドの実行者', subtitle: 'CommandSender', description: 'コマンドを打った人（プレイヤーかコンソール）。', state: { type: 'vp_cmd_sender' } });
+      out.push({ id: 'sender', title: M.structure.sender, subtitle: 'CommandSender', description: T.senderDesc, state: { type: 'vp_cmd_sender' } });
     if (check && fits(check, player) && !fits(check, sender))
       out.push({
         id: 'sender-as-player',
-        title: 'コマンドの実行者（プレイヤーとして扱う）',
+        title: T.senderAsPlayer,
         subtitle: 'Player',
-        description: 'コマンドを打ったのがプレイヤーのとき用。コンソールから打たれると実行時にエラーになる。',
+        description: T.senderAsPlayerDesc,
         state: {
           type: 'vp_as',
           fields: { TYPE: player },
@@ -166,50 +148,50 @@ function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[]
         },
       });
     if (fits(check, 'java.lang.String'))
-      out.push({ id: 'arg', title: 'コマンドの引数 1 番目', subtitle: 'String', description: '例：/give steve 3 なら "steve"。', state: { type: 'vp_cmd_arg' } });
+      out.push({ id: 'arg', title: T.firstArg, subtitle: 'String', description: T.firstArgDesc, state: { type: 'vp_cmd_arg' } });
     if (fits(check, 'java.lang.Integer'))
-      out.push({ id: 'argc', title: 'コマンドの引数の数', subtitle: 'Int', state: { type: 'vp_cmd_arg_count' } });
+      out.push({ id: 'argc', title: M.structure.argCount, subtitle: 'Int', state: { type: 'vp_cmd_arg_count' } });
   }
 
   // その場で書く値
   if (check?.some((t) => ['String', 'java.lang.String'].includes(t)) || !check)
-    literals.push({ id: 'text', title: 'テキストを書く', subtitle: 'String', description: '文字をそのまま書く。<green> などで色も付けられる。', state: { type: 'text', fields: { TEXT: '' } } });
+    literals.push({ id: 'text', title: T.writeText, subtitle: 'String', description: T.writeTextDesc, state: { type: 'text', fields: { TEXT: '' } } });
   if (check?.some((t) => ['Number', 'java.lang.Number'].includes(t)))
-    literals.push({ id: 'number', title: '数を書く', subtitle: 'Number', state: { type: 'math_number', fields: { NUM: 0 } } });
+    literals.push({ id: 'number', title: T.writeNumber, subtitle: 'Number', state: { type: 'math_number', fields: { NUM: 0 } } });
   if (check?.some((t) => ['Boolean', 'java.lang.Boolean'].includes(t)))
-    literals.push({ id: 'bool', title: 'true / false', subtitle: 'Boolean', state: { type: 'logic_boolean' } });
+    literals.push({ id: 'bool', title: C.bool, subtitle: 'Boolean', state: { type: 'logic_boolean' } });
   if (check && fits(check, 'net.kyori.adventure.text.Component'))
     literals.push({
       id: 'minimessage',
-      title: '装飾テキスト',
+      title: M.paper.styled,
       subtitle: 'Component',
-      description: '<green> などで色を付けたテキスト。',
+      description: T.styledDesc,
       state: { type: 'vp_minimessage', inputs: { TEXT: { shadow: { type: 'text', fields: { TEXT: '<green>' } } } } },
     });
 
   // サーバー・プラグイン
   if (check && fits(check, 'org.bukkit.Server'))
-    out.push({ id: 'server', title: 'サーバー', subtitle: 'Server', description: 'サーバー全体（全員に届く宛先としても使える）。', state: { type: 'vp_server' } });
+    out.push({ id: 'server', title: M.paper.server, subtitle: 'Server', description: T.serverDesc, state: { type: 'vp_server' } });
   if (check && main && !basic)
-    out.push(...getterItems(api().instanceMethods('org.bukkit.Server'), check, 'サーバー', { type: 'vp_server' }, 'org.bukkit.Server'));
+    out.push(...getterItems(api().instanceMethods('org.bukkit.Server'), check, M.paper.server, { type: 'vp_server' }, 'org.bukkit.Server'));
   if (check && fits(check, 'org.bukkit.plugin.java.JavaPlugin'))
-    out.push({ id: 'plugin', title: 'このプラグイン', subtitle: 'JavaPlugin', state: { type: 'vp_plugin' } });
+    out.push({ id: 'plugin', title: M.paper.plugin, subtitle: 'JavaPlugin', state: { type: 'vp_plugin' } });
 
   // 入れ口の型の定数・作成
   if (main && api().get(main)) {
     if (api().staticFields(main).length)
       out.push({
         id: 'const',
-        title: `${classLabel(main)} の定数から選ぶ`,
+        title: T.fromConstants(classLabel(main)),
         subtitle: `${simpleName(main)}.…`,
-        description: '決まった値（例：Material の DIAMOND）から選ぶ。',
+        description: T.fromConstantsDesc,
         state: { type: 'vp_constant', fields: { CLASS: main } },
         then: 'FIELD',
       });
     if (api().constructors(main).length)
       out.push({
         id: 'new',
-        title: `${classLabel(main)} を新しく作る`,
+        title: T.createNew(classLabel(main)),
         subtitle: `${simpleName(main)}(…)`,
         state: { type: 'vp_new', fields: { CLASS: main }, extraState: { owner: main } },
         then: 'METHOD',
@@ -221,7 +203,7 @@ function suggestions(block: Blockly.Block, check: string[] | null): Suggestion[]
 
   // 変数
   for (const v of block.workspace.getVariableMap().getAllVariables())
-    out.push({ id: `var:${v.getId()}`, title: `変数「${v.getName()}」`, subtitle: '変数', state: { type: 'variables_get', fields: { VAR: { id: v.getId() } } } });
+    out.push({ id: `var:${v.getId()}`, title: T.variable(v.getName()), subtitle: T.variableSub, state: { type: 'variables_get', fields: { VAR: { id: v.getId() } } } });
 
   // 文字・数・真偽の欄は「その場で書く」を先頭に、それ以外は文脈の値を先に
   return basic || !check ? [...literals, ...out] : [...out, ...literals];
@@ -232,9 +214,9 @@ async function suggest(block: Blockly.Block, inputName: string) {
   if (!conn || realTarget(block, inputName)) return;
   const items = suggestions(block, conn.getCheck());
   const id = await openPicker({
-    title: `「${hintLabel(block, inputName)}」に入れるものを選ぶ`,
+    title: T.pickTitle(hintLabel(block, inputName)),
     items,
-    emptyText: 'ここに入れられる候補が見つかりません。左のツールボックスから探してください。',
+    emptyText: T.pickEmpty,
   });
   const picked = items.find((it) => it.id === id);
   if (!picked || block.isDisposed() || realTarget(block, inputName)) return;
@@ -262,14 +244,14 @@ function hintLabel(block: Blockly.Block, inputName: string): string {
   if (named) return named;
   const check = block.getInput(inputName)?.connection?.getCheck();
   const main = check?.[0] ? FROM_ALIAS[check[0]] ?? check[0] : undefined;
-  if (!main) return '値';
+  if (!main) return C.value;
   if (BASIC_LABEL[main]) return BASIC_LABEL[main];
   return jaClass(main)?.name ?? simpleName(main);
 }
 
 function hintText(block: Blockly.Block, inputName: string): string {
   const ex = EXAMPLES[block.type]?.[inputName];
-  return `▼ ${hintLabel(block, inputName)}${ex ? `（${ex}）` : ''}を選ぶ`;
+  return T.hint(hintLabel(block, inputName), ex);
 }
 
 // ---------- 案内の表示 ----------
@@ -304,7 +286,7 @@ export function syncSlotHints(workspace: Blockly.WorkspaceSvg) {
       }
       const missing = (REQUIRED[block.type] ?? []).filter((n) => !realTarget(block, n));
       block.setWarningText(
-        missing.length ? `「${missing.map((n) => hintLabel(block, n)).join('」「')}」が空なので、このブロックは何もしません。` : null,
+        missing.length ? T.missing(missing.map((n) => hintLabel(block, n))) : null,
         'vp-slot',
       );
     }

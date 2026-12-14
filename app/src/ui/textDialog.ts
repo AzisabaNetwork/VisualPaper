@@ -1,5 +1,7 @@
 // 複数行のテキストを書くダイアログ（config.yml の初期内容など）。
 
+import { M } from '../i18n/messages';
+
 export interface TextDialogOptions {
   title: string;
   value: string;
@@ -18,8 +20,8 @@ export function openTextDialog(opts: TextDialogOptions): Promise<string | null> 
         <p class="text-dialog-help"></p>
         <textarea class="text-dialog-area" spellcheck="false"></textarea>
         <div class="text-dialog-foot">
-          <button class="secondary text-dialog-cancel">キャンセル</button>
-          <button class="primary text-dialog-ok">保存</button>
+          <button class="secondary text-dialog-cancel">${M.common.cancel}</button>
+          <button class="primary text-dialog-ok">${M.common.save}</button>
         </div>
       </div>`;
     document.body.append(overlay);

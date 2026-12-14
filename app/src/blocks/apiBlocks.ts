@@ -9,6 +9,7 @@ import { javaCastType, javaGen, JOrder } from '../generator/java';
 import { castType, convert, generator, Order } from '../generator/kotlin';
 import { typeLabel } from '../generator/lang';
 import { jaClass, jaMethod } from '../i18n';
+import { M } from '../i18n/messages';
 import { ApiField } from './apiField';
 import { classLabel, fieldItems, methodItems, methodLabel, signature, typeItems } from './describe';
 import { COLOR } from './structure';
@@ -29,15 +30,18 @@ interface CallBlock extends Blockly.Block {
   updateShape(): void;
 }
 
+const A = M.apiBlocks;
+const C = M.common;
+
 const PRIMITIVE_LABEL: Record<string, string> = {
-  int: '数', long: '数', double: '数', float: '数', short: '数', byte: '数', boolean: 'true / false', char: '文字',
+  int: C.number, long: C.number, double: C.number, float: C.number, short: C.number, byte: C.number, boolean: C.bool, char: C.char,
 };
 
 /** 引数の欄の名前。型は日本語名があればそちら（String → テキスト など）。 */
 function argLabel(name: string, type: string, tp?: string[]): string {
   const t = type.replace('...', '');
   const label = PRIMITIVE_LABEL[t] ?? jaClass(erase(t, tp))?.name ?? simpleName(typeLabel(type, tp));
-  return `${name}（${label}${type.endsWith('...') ? '…' : ''}）`;
+  return C.argLabel(name, label + (type.endsWith('...') ? '…' : ''));
 }
 
 /** 選んだメソッドに合わせて引数の欄と出力の型を作り直す。 */
@@ -69,7 +73,7 @@ function updateShape(block: CallBlock) {
   }
   // 日本語名（「テレポートさせる」など）は動詞なので「を実行」はいらない
   block.getInput('TAIL')?.setVisible(!(ref && jaMethod(ref.owner, ref.key)));
-  block.setWarningText(block.state.key && !ref ? `この Paper バージョンには ${block.state.key} がありません。` : null);
+  block.setWarningText(block.state.key && !ref ? C.missingInVersion(block.state.key) : null);
 }
 
 function callArgs(block: Blockly.Block, ref: MethodRef, gen: Pick<PluginGenerator, 'valueAs'> = generator): string {
@@ -78,9 +82,9 @@ function callArgs(block: Blockly.Block, ref: MethodRef, gen: Pick<PluginGenerato
 
 function callTooltip(block: CallBlock): string {
   const ref = block.findRef();
-  if (!ref) return 'メソッドを選んでください。';
+  if (!ref) return A.pickMethod;
   const ja = jaMethod(ref.owner, ref.key);
-  return `${ja?.name ?? ref.member.n}\n${signature(ref.member)}\n宣言: ${ref.owner}\n${ja?.desc ?? ref.member.doc ?? ''}`;
+  return `${ja?.name ?? ref.member.n}\n${signature(ref.member)}\n${A.declaredIn(ref.owner)}\n${ja?.desc ?? ref.member.doc ?? ''}`;
 }
 
 const callMixin = {
@@ -108,12 +112,12 @@ function defineInstanceCall(type: string, isStatement: boolean) {
       this.setColour(COLOR.api);
       this.appendValueInput('TARGET');
       this.appendDummyInput('HEAD')
-        .appendField('の')
+        .appendField(A.of)
         .appendField(
           new ApiField({
-            title: isStatement ? 'することを選ぶ' : '取り出すものを選ぶ',
-            placeholder: isStatement ? 'することを選ぶ' : '何を取り出すか選ぶ',
-            emptyText: '左に値をつなぐと、その値で使えるメソッドが出ます。型がわからない値は「〜として扱う」で型を決めてください。',
+            title: isStatement ? A.pickAction : A.pickGetter,
+            placeholder: isStatement ? A.pickAction : A.pickGetterPlaceholder,
+            emptyText: A.callEmpty,
             items: (b) => {
               const t = typeOfInput(b, 'TARGET');
               const refs = t ? api().instanceMethods(t) : [];
@@ -132,7 +136,7 @@ function defineInstanceCall(type: string, isStatement: boolean) {
           'METHOD',
         );
       if (isStatement) {
-        this.appendDummyInput('TAIL').appendField('を実行');
+        this.appendDummyInput('TAIL').appendField(A.run);
         this.setPreviousStatement(true);
         this.setNextStatement(true);
       } else {
@@ -150,10 +154,10 @@ function defineInstanceCall(type: string, isStatement: boolean) {
       if (this.isInFlyout || e.type === Blockly.Events.UI) return;
       const t = typeOfInput(this, 'TARGET');
       const ref = this.findRef();
-      if (!realTarget(this, 'TARGET')) this.setWarningText('左に値をつないでください。');
+      if (!realTarget(this, 'TARGET')) this.setWarningText(A.needTarget);
       else if (ref && t && !api().isAssignable(t, ref.owner) && t !== 'java.lang.Object')
-        this.setWarningText(`つないだ値（${simpleName(t)}）には ${ref.member.n} がありません。`);
-      else if (!ref && this.state.key) this.setWarningText(`この Paper バージョンには ${this.state.key} がありません。`);
+        this.setWarningText(A.noMember(simpleName(t), ref.member.n));
+      else if (!ref && this.state.key) this.setWarningText(C.missingInVersion(this.state.key));
       else this.setWarningText(null);
     },
   };
@@ -191,10 +195,11 @@ function defineClassCall(type: string, kind: 'static' | 'ctor', isStatement: boo
       this.isStatement = isStatement;
       this.setColour(COLOR.api);
       const head = this.appendDummyInput('HEAD');
+      if (kind === 'ctor') head.appendField(A.newPre);
       head.appendField(
         new ApiField({
-          title: kind === 'ctor' ? '作るもの（クラス）を選ぶ' : 'クラスを選ぶ',
-          placeholder: 'クラスを選ぶ',
+          title: kind === 'ctor' ? A.pickCtorClass : C.pickClass,
+          placeholder: C.pickClass,
           items: () =>
             typeItems((n) => {
               const c = api().classes[n];
@@ -210,12 +215,12 @@ function defineClassCall(type: string, kind: 'static' | 'ctor', isStatement: boo
         }),
         'CLASS',
       );
-      head.appendField(kind === 'ctor' ? 'を新しく作る' : 'の');
+      head.appendField(kind === 'ctor' ? A.newPost : A.of);
       head.appendField(
         new ApiField({
-          title: kind === 'ctor' ? '作り方（コンストラクタ）を選ぶ' : '使う機能（メソッド）を選ぶ',
-          placeholder: kind === 'ctor' ? '作り方を選ぶ' : '機能を選ぶ',
-          emptyText: '先にクラスを選んでください。',
+          title: kind === 'ctor' ? A.pickCtor : A.pickStatic,
+          placeholder: kind === 'ctor' ? A.pickCtorPlaceholder : A.pickStaticPlaceholder,
+          emptyText: C.pickClassFirst,
           items: (b) => {
             const owner = (b as CallBlock).state.owner;
             if (!owner) return [];
@@ -236,7 +241,7 @@ function defineClassCall(type: string, kind: 'static' | 'ctor', isStatement: boo
         'METHOD',
       );
       if (isStatement) {
-        this.appendDummyInput('TAIL').appendField('を実行');
+        this.appendDummyInput('TAIL').appendField(A.run);
         this.setPreviousStatement(true);
         this.setNextStatement(true);
       } else {
@@ -287,8 +292,8 @@ function defineConstant() {
       this.appendDummyInput()
         .appendField(
           new ApiField({
-            title: '定数を持つクラスを選ぶ（Material・Sound など）',
-            placeholder: 'クラスを選ぶ',
+            title: A.pickConstClass,
+            placeholder: C.pickClass,
             items: () => typeItems((n) => api().staticFields(n).length > 0),
             label: (v) => classLabel(v),
             onChange: (_v, b) => {
@@ -298,12 +303,12 @@ function defineConstant() {
           }),
           'CLASS',
         )
-        .appendField('の')
+        .appendField(A.of)
         .appendField(
           new ApiField({
-            title: '定数を選ぶ',
-            placeholder: '定数を選ぶ',
-            emptyText: '先にクラスを選んでください。',
+            title: A.pickConst,
+            placeholder: A.pickConst,
+            emptyText: C.pickClassFirst,
             items: (b) => {
               const owner = b.getFieldValue('CLASS');
               return owner ? fieldItems(owner, api().staticFields(owner)) : [];
@@ -318,7 +323,7 @@ function defineConstant() {
           'FIELD',
         );
       this.setOutput(true, null);
-      this.setTooltip('クラスに用意されている決まった値（例：Material の DIAMOND、GameMode の CREATIVE）。');
+      this.setTooltip(A.constTip);
     },
     saveExtraState(this: Blockly.Block) {
       return { owner: this.getFieldValue('CLASS'), field: this.getFieldValue('FIELD') };
@@ -327,7 +332,7 @@ function defineConstant() {
       if (!state.owner || !state.field) return;
       const f = api().staticFields(state.owner).find((x) => x.n === state.field);
       this.setOutput(true, outputCheck(f?.t));
-      this.setWarningText(f ? null : `この Paper バージョンには ${simpleName(state.owner)}.${state.field} がありません。`);
+      this.setWarningText(f ? null : C.missingInVersion(`${simpleName(state.owner)}.${state.field}`));
     },
   };
   generator.forBlock['vp_constant'] = (block) => {
@@ -349,8 +354,8 @@ function defineConstant() {
 function defineTypeBlocks() {
   const typeField = (onChange?: (v: string, b: Blockly.Block) => void) =>
     new ApiField({
-      title: '型を選ぶ',
-      placeholder: '型を選ぶ',
+      title: C.pickType,
+      placeholder: C.pickType,
       items: () => typeItems(),
       label: (v) => classLabel(v),
       onChange,
@@ -361,12 +366,12 @@ function defineTypeBlocks() {
       this.setColour(COLOR.api);
       this.appendValueInput('VALUE');
       this.appendDummyInput()
-        .appendField('を')
+        .appendField(A.asPre)
         .appendField(typeField((v, b) => b.setOutput(true, outputCheck(v))), 'TYPE')
-        .appendField('として扱う');
+        .appendField(A.asPost);
       this.setInputsInline(true);
       this.setOutput(true, null);
-      this.setTooltip('値の型を決める。変数に入れた値や「コマンドの実行者」をプレイヤーとして使いたいときなどに使う。違う型だったら実行時にエラーになる。');
+      this.setTooltip(A.asTip);
     },
     saveExtraState(this: Blockly.Block) {
       return { type: this.getFieldValue('TYPE') };
@@ -393,10 +398,10 @@ function defineTypeBlocks() {
     init(this: Blockly.Block) {
       this.setColour(COLOR.api);
       this.appendValueInput('VALUE');
-      this.appendDummyInput().appendField('が').appendField(typeField(), 'TYPE').appendField('か');
+      this.appendDummyInput().appendField(A.isPre).appendField(typeField(), 'TYPE').appendField(A.isPost);
       this.setInputsInline(true);
       this.setOutput(true, outputCheck('java.lang.Boolean'));
-      this.setTooltip('値がその型なら true。例：「コマンドの実行者」がプレイヤーか調べる。');
+      this.setTooltip(A.isTip);
     },
   };
   generator.forBlock['vp_is'] = (block) => {

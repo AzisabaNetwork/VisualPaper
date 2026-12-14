@@ -118,6 +118,13 @@ body {
 .status {
   font-size: 12px;
   color: var(--bar-muted);
+  /* 狭いときは状態表示を省略して、ボタンが折り返さないようにする */
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 button {
@@ -637,6 +644,11 @@ pattern line {
 
 .theme-select {
   margin-left: 4px;
+  white-space: nowrap;
+}
+.lang-icon {
+  vertical-align: middle;
+  margin-right: 2px;
 }
 
 /* ---- ファイルメニュー ---- */

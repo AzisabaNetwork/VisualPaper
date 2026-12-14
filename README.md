@@ -1,7 +1,9 @@
 # VisualPaper
 
+[English](README.en.md) | 日本語
+
 ブロックを並べるだけで Minecraft の **Paper プラグイン**を作れるデスクトップアプリです。
-画面・ブロック・イベント説明はすべて日本語で、出力されるプラグインは **Kotlin** か **Java** を選べます。
+画面・ブロック・イベント説明はすべて日本語で（英語にも切り替え可能）、出力されるプラグインは **Kotlin** か **Java** を選べます。
 
 - Paper の全イベント（449 種）に「いつ起きるか・何が取れるか・キャンセルすると何が起きるか」の日本語説明付き
 - Paper API のメソッド・定数・コンストラクタをブロックから何でも呼べる
@@ -110,9 +112,12 @@ git push origin v1.0.0
 | 2 本指で広げる・つまむ / Ctrl + ホイール | 指（マウス）の位置を中心に拡大・縮小 |
 | 何もないところをドラッグ | 画面を動かす |
 
-### 表示テーマ
+### 表示テーマと言語
 
-上部右の **表示** で、ライト・ダーク・システム（OS の設定に合わせる）を切り替えられます。この設定はプロジェクトとは別に保存されます。
+上部右の **表示** で、ライト・ダーク・システム（OS の設定に合わせる）を切り替えられます。
+その右の 🌐 で、画面の言語（日本語 / English）を切り替えられます。最初は OS の言語に合わせて選ばれ、切り替えると画面を読み込み直します。
+言語は画面・ブロック・ビルドのログ・テンプレートの文言・生成コードのコメントに効きます。英語のときは、API の説明に Javadoc の英語の要約が出ます。
+どちらの設定もプロジェクトとは別に保存されます。
 
 作業内容は自動で保存され、次に開いたときに復元されます。
 
@@ -350,12 +355,15 @@ app/
     blocks/      ブロックの定義とツールボックス
     generator/   Kotlin / Java コード生成・Gradle プロジェクト生成
     api/         Paper API データの読み込みと型変換
-    i18n/ja/     日本語訳（events.json / classes.json / methods.json）
+    i18n/
+      locales/   画面の文言（ja.ts が元、en.ts など各言語はその形にそろえる）
+      ja/        API の日本語訳（events.json / classes.json / methods.json）
     ui/          イベント・メソッド選択画面
   public/api/    Paper API データ（バージョンごと）
   src-tauri/     デスクトップ部分（Rust）：書き出し・プロジェクトファイル・JDK と依存の取得・ビルド
     src/builder.rs  JDK の用意・javac / Kotlin コンパイラの実行・jar 作成
     src/maven.rs    Maven の依存解決（親 pom・BOM・除外に対応、キャッシュ再利用）
+    src/i18n.rs     ビルドログ・エラーの言語
 tools/api-extractor/  Paper API データを作るツール
 docs/DESIGN.md        設計メモ
 ```
@@ -384,3 +392,10 @@ java tools/api-extractor/Extractor.java 26.4 app/public/api
 訳のないイベント・クラス・メソッドは、英語の Javadoc 要約が表示されます。
 メソッドの訳は親の型にも効きます（`CommandSender#getName()` の訳は `Player` の `getName` にも使われる）。
 値を取り出すメソッドは「名前」「位置」のような名詞、何かをするメソッドは「テレポートさせる」のような動詞で書きます。
+
+### 画面の言語を追加する
+
+1. `app/src/i18n/locales/ja.ts` をもとに `<言語>.ts` を作り、すべての文言を訳します（型は `Messages`。足りない文言があるとコンパイルエラーになります）
+2. `app/src/i18n/locale.ts` の `UI_LANGS` と `app/src/i18n/messages.ts` の表に追加します
+3. `app/src/i18n/blocklyMsg.ts` に、その言語の Blockly 標準ブロックの訳（`blockly/msg/<言語>`）を追加します
+4. ビルドログ（Rust 側）は日本語以外は英語で出ます

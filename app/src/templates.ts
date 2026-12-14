@@ -2,6 +2,9 @@
 // 中身を読んで書き換えながら覚えられるよう、どれも短く、使い回しやすい形にしている。
 
 import type * as Blockly from 'blockly/core';
+import { M } from './i18n/messages';
+
+const L = M.templates;
 
 type State = Blockly.serialization.blocks.State;
 
@@ -139,25 +142,25 @@ function fnCall(def: FnSpec, args: State[], asValue = false): State {
 export const TEMPLATES: Template[] = [
   {
     id: 'no-drop-config',
-    title: 'アイテムを捨てられないワールドをコマンドで登録する',
-    description:
-      '/nodrop add <ワールド> / remove <ワールド> / list で、アイテムを捨てられないワールドを登録します。登録内容は config.yml に保存され、Tab でサブコマンドやワールド名が補完されます。権限 nodrop.bypass を持つ人は制限を受けません。',
-    points: 'config.yml・リストの追加/削除・Tab 補完・権限の登録（実際のプラグインに近い形）',
-    configYml: '# アイテムを捨てられないワールド\ndisabled-worlds:\n  - world_nether\n',
+    title: L.noDropConfig.title,
+    description: L.noDropConfig.description,
+    points: L.noDropConfig.points,
+    configYml: `${L.noDropConfig.configComment}\ndisabled-worlds:\n  - world_nether\n`,
     blocks: () => {
       const ev = 'org.bukkit.event.player.PlayerDropItemEvent';
       const worlds = () => configGet('disabled-worlds', 'STRING_LIST');
-      const W = ['tpl_nodrop_worlds', '登録ワールド'] as const;
+      const T = L.noDropConfig;
+      const W = ['tpl_nodrop_worlds', T.worldsVar] as const;
       const sub = (name: string, needWorld: boolean, ...body: State[]) =>
         ifThen(
           equals(argAt(1), text(name)),
-          ...(needWorld ? [ifThen(compare('LT', argCount(), numBlock(2)), send(sender(), '<red>ワールド名を入れてください'), stop())] : []),
+          ...(needWorld ? [ifThen(compare('LT', argCount(), numBlock(2)), send(sender(), T.needWorld), stop())] : []),
           ...body,
           stop(),
         );
       return [
-        permission('nodrop.bypass', 'アイテムを捨てられないワールドでも捨てられる'),
-        { ...permission('nodrop.admin', '/nodrop で登録を変えられる'), y: 130 },
+        permission('nodrop.bypass', T.bypassDesc),
+        { ...permission('nodrop.admin', T.adminDesc), y: 130 },
         onEvent(
           ev,
           40,
@@ -168,29 +171,29 @@ export const TEMPLATES: Template[] = [
               not(hasPermission(eventPlayer(ev), 'nodrop.bypass')),
             ),
             cancel(),
-            send(eventPlayer(ev), '<red>このワールドではアイテムを捨てられません'),
+            send(eventPlayer(ev), T.cannotDrop),
           ),
         ),
         (() => {
           const cmd = command(
             'nodrop',
-            'アイテムを捨てられないワールドを設定する',
+            T.commandDesc,
             40,
             560,
-            ifThen(compare('EQ', argCount(), numBlock(0)), send(sender(), '<yellow>使い方: /nodrop add|remove|list [ワールド名]'), stop()),
+            ifThen(compare('EQ', argCount(), numBlock(0)), send(sender(), T.usage), stop()),
             setVar(W[0], W[1], worlds()),
             sub('add', true, {
               type: 'controls_if',
               extraState: { hasElse: true },
               inputs: {
                 IF0: { block: listOp('vp_list_contains', getVar(...W), argAt(2)) },
-                DO0: { block: send(sender(), join('<red>', argAt(2), ' はもう登録されています')) },
+                DO0: { block: send(sender(), join('<red>', argAt(2), T.alreadyAdded)) },
                 ELSE: {
                   block: chain(
                     listOp('vp_list_add', getVar(...W), argAt(2)),
                     configSet('disabled-worlds', getVar(...W)),
                     { type: 'vp_config_save' },
-                    send(sender(), join('<green>', argAt(2), ' を登録しました')),
+                    send(sender(), join('<green>', argAt(2), T.added)),
                   ),
                 },
               },
@@ -200,19 +203,19 @@ export const TEMPLATES: Template[] = [
               extraState: { hasElse: true },
               inputs: {
                 IF0: { block: not(listOp('vp_list_contains', getVar(...W), argAt(2))) },
-                DO0: { block: send(sender(), join('<red>', argAt(2), ' は登録されていません')) },
+                DO0: { block: send(sender(), join('<red>', argAt(2), T.notAdded)) },
                 ELSE: {
                   block: chain(
                     listOp('vp_list_remove', getVar(...W), argAt(2)),
                     configSet('disabled-worlds', getVar(...W)),
                     { type: 'vp_config_save' },
-                    send(sender(), join('<green>', argAt(2), ' の登録を外しました')),
+                    send(sender(), join('<green>', argAt(2), T.removed)),
                   ),
                 },
               },
             }),
-            sub('list', false, send(sender(), join('<aqua>登録中のワールド: <white>', getVar(...W)))),
-            send(sender(), '<red>add・remove・list のどれかを指定してください'),
+            sub('list', false, send(sender(), join(T.listPrefix, getVar(...W)))),
+            send(sender(), T.pickSub),
           );
           cmd.fields = { ...cmd.fields, PERMISSION: 'nodrop.admin' };
           cmd.inputs = {
@@ -240,10 +243,11 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'welcome',
-    title: '参加したプレイヤーにあいさつする',
-    description: 'サーバーに入ってきたプレイヤーに、名前入りのメッセージを送ります。全員へのお知らせも出します。',
-    points: 'イベント・イベントのプレイヤー・テキストをつなげる',
+    title: L.welcome.title,
+    description: L.welcome.description,
+    points: L.welcome.points,
     blocks: () => {
+      const T = L.welcome;
       const ev = 'org.bukkit.event.player.PlayerJoinEvent';
       const name = () => get(PLAYER, 'getName()', eventPlayer(ev));
       return [
@@ -251,17 +255,17 @@ export const TEMPLATES: Template[] = [
           ev,
           40,
           40,
-          send(eventPlayer(ev), join('<green>ようこそ、', name(), ' さん！')),
-          { type: 'vp_broadcast', inputs: { MESSAGE: { block: join('<gray>', name(), ' さんが参加しました') } } },
+          send(eventPlayer(ev), join(T.greetBefore, name(), T.greetAfter)),
+          { type: 'vp_broadcast', inputs: { MESSAGE: { block: join(T.joinedBefore, name(), T.joinedAfter) } } },
         ),
       ];
     },
   },
   {
     id: 'no-drop',
-    title: '決まったワールドでアイテムを捨てられなくする',
-    description: '「world」ワールドでは、権限 nodrop.bypass を持っていない人がアイテムを捨てられないようにします。ワールド名と権限名は書き換えて使ってください。',
-    points: '条件（もし〜なら）・権限チェック・イベントのキャンセル',
+    title: L.noDrop.title,
+    description: L.noDrop.description,
+    points: L.noDrop.points,
     blocks: () => {
       const ev = 'org.bukkit.event.player.PlayerDropItemEvent';
       const worldName = get(WORLD, 'getName()', get(PLAYER, 'getWorld()', eventPlayer(ev)));
@@ -273,7 +277,7 @@ export const TEMPLATES: Template[] = [
           ifThen(
             and(equals(worldName, text('world')), not(hasPermission(eventPlayer(ev), 'nodrop.bypass'))),
             cancel(),
-            send(eventPlayer(ev), '<red>このワールドではアイテムを捨てられません'),
+            send(eventPlayer(ev), L.noDropConfig.cannotDrop),
           ),
         ),
       ];
@@ -281,11 +285,11 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'protect-build',
-    title: '権限がない人のブロック破壊・設置を止める',
-    description: '権限 build.allow を持っていない人は、ブロックを壊したり置いたりできなくなります。ロビーや展示ワールドの保護に。',
-    points: '同じ処理を 2 つのイベントで使う',
+    title: L.protectBuild.title,
+    description: L.protectBuild.description,
+    points: L.protectBuild.points,
     blocks: () => {
-      const guard = (ev: string, y: number, what: string) =>
+      const guard = (ev: string, y: number, message: string) =>
         onEvent(
           ev,
           40,
@@ -296,54 +300,54 @@ export const TEMPLATES: Template[] = [
             extraState: { owner: PLAYER, key: 'sendActionBar(net.kyori.adventure.text.Component)' },
             inputs: {
               TARGET: { block: eventPlayer(ev) },
-              ARG0: { block: { type: 'vp_minimessage', inputs: { TEXT: shadowText(`<red>ここではブロックを${what}ません`) } } },
+              ARG0: { block: { type: 'vp_minimessage', inputs: { TEXT: shadowText(message) } } },
             },
           }),
         );
-      return [guard('org.bukkit.event.block.BlockBreakEvent', 40, '壊せ'), guard('org.bukkit.event.block.BlockPlaceEvent', 300, '置け')];
+      return [guard('org.bukkit.event.block.BlockBreakEvent', 40, L.protectBuild.cannotBreak), guard('org.bukkit.event.block.BlockPlaceEvent', 300, L.protectBuild.cannotPlace)];
     },
   },
   {
     id: 'functions',
-    title: '同じ処理を「処理」にまとめて使い回す',
-    description:
-      '「お知らせを送る」「あいさつ文」の 2 つの処理を作り、参加したときと /hello コマンドの両方から呼びます。メッセージの見た目を変えたいときは、処理の中を 1 か所直すだけで済みます。',
-    points: '処理の定義・引数・結果を返す・処理を実行',
+    title: L.functions.title,
+    description: L.functions.description,
+    points: L.functions.points,
     blocks: () => {
+      const T = L.functions;
       const notice: FnSpec = {
         id: 'tpl_notice',
-        name: 'お知らせを送る',
+        name: T.notice,
         params: [
-          { id: 'tpl_to', name: '相手', type: PLAYER },
-          { id: 'tpl_msg', name: '内容', type: STRING },
+          { id: 'tpl_to', name: T.to, type: PLAYER },
+          { id: 'tpl_msg', name: T.message, type: STRING },
         ],
         ret: null,
       };
-      const greeting: FnSpec = { id: 'tpl_greet', name: 'あいさつ文', params: [{ id: 'tpl_name', name: '名前', type: STRING }], ret: STRING };
+      const greeting: FnSpec = { id: 'tpl_greet', name: T.greeting, params: [{ id: 'tpl_name', name: T.name, type: STRING }], ret: STRING };
       const ev = 'org.bukkit.event.player.PlayerJoinEvent';
       return [
-        fnDef(notice, 40, 40, send(fnParam(notice, 0), join('<gold>[お知らせ] <white>', fnParam(notice, 1)))),
-        fnDef(greeting, 40, 220, fnReturn(join('ようこそ、', fnParam(greeting, 0), ' さん！'))),
+        fnDef(notice, 40, 40, send(fnParam(notice, 0), join(T.noticePrefix, fnParam(notice, 1)))),
+        fnDef(greeting, 40, 220, fnReturn(join(T.greetBefore, fnParam(greeting, 0), T.greetAfter))),
         onEvent(ev, 520, 40, fnCall(notice, [eventPlayer(ev), fnCall(greeting, [get(PLAYER, 'getName()', eventPlayer(ev))], true)])),
         command(
           'hello',
-          'あいさつを送る',
+          T.helloDesc,
           520,
           240,
-          ifThen(isPlayer(sender()), fnCall(notice, [asPlayer(sender()), text('こんにちは！')])),
+          ifThen(isPlayer(sender()), fnCall(notice, [asPlayer(sender()), text(T.hello)])),
         ),
       ];
     },
   },
   {
     id: 'heal',
-    title: '/heal コマンドで体力を回復する',
-    description: 'コマンドを打ったプレイヤーの体力を 20（満タン）にします。コンソールから打たれたときはエラーにせず、メッセージを返します。',
-    points: 'コマンド・実行者がプレイヤーか調べる・「プレイヤーとして扱う」',
+    title: L.heal.title,
+    description: L.heal.description,
+    points: L.heal.points,
     blocks: () => [
       command(
         'heal',
-        '体力を回復する',
+        L.heal.commandDesc,
         40,
         40,
         {
@@ -354,10 +358,10 @@ export const TEMPLATES: Template[] = [
             DO0: {
               block: chain(
                 run(PLAYER, 'setHealth(double)', asPlayer(sender()), [{ type: 'math_number', fields: { NUM: 20 } }]),
-                send(sender(), '<green>体力を回復しました'),
+                send(sender(), L.heal.healed),
               ),
             },
-            ELSE: { block: send(sender(), '<red>このコマンドはプレイヤーだけが使えます') },
+            ELSE: { block: send(sender(), L.heal.playersOnly) },
           },
         },
       ),
@@ -365,9 +369,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'announce',
-    title: '一定時間ごとにお知らせを流す',
-    description: 'プラグインが動き始めてから 1 分後、そのあと 5 分ごとに全員へお知らせを送ります。',
-    points: '有効になったとき・〜秒ごとに繰り返す',
+    title: L.announce.title,
+    description: L.announce.description,
+    points: L.announce.points,
     blocks: () => [
       {
         type: 'vp_on_enable',
@@ -380,7 +384,7 @@ export const TEMPLATES: Template[] = [
               inputs: {
                 PERIOD: num(300),
                 DELAY: num(60),
-                DO: { block: { type: 'vp_broadcast', inputs: { MESSAGE: shadowText('<gold>[お知らせ] <white>ルールを守って楽しく遊びましょう！') } } },
+                DO: { block: { type: 'vp_broadcast', inputs: { MESSAGE: shadowText(L.announce.message) } } },
               },
             },
           },
@@ -390,21 +394,21 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'empty-command',
-    title: '引数つきのコマンドのひな形',
-    description: '/mycmd <名前> のように、引数を 1 つ受け取るコマンドです。引数がないときは使い方を表示します。',
-    points: 'コマンドの引数・引数の数・ここで処理をやめる',
+    title: L.emptyCommand.title,
+    description: L.emptyCommand.description,
+    points: L.emptyCommand.points,
     blocks: () => [
       command(
         'mycmd',
-        '自分のコマンド',
+        L.emptyCommand.commandDesc,
         40,
         40,
         ifThen(
           { type: 'logic_compare', fields: { OP: 'EQ' }, inputs: { A: { block: { type: 'vp_cmd_arg_count' } }, B: { block: { type: 'math_number', fields: { NUM: 0 } } } } },
-          send(sender(), '<yellow>使い方: /mycmd <名前>'),
+          send(sender(), L.emptyCommand.usage),
           { type: 'vp_return' },
         ),
-        send(sender(), join('<green>受け取った名前: ', { type: 'vp_cmd_arg', fields: { INDEX: 1 } })),
+        send(sender(), join(L.emptyCommand.received, { type: 'vp_cmd_arg', fields: { INDEX: 1 } })),
       ),
     ],
   },

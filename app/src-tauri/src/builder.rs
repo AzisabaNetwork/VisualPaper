@@ -5,6 +5,7 @@
 //! 3. javac（Java）か Kotlin コンパイラ（Kotlin）で classes にコンパイルする
 //! 4. classes と resources を jar にまとめる
 
+use crate::i18n::tr;
 use crate::maven::{Coord, Resolver};
 use serde::Deserialize;
 use std::io::Write;
@@ -63,17 +64,17 @@ fn safe_version(v: &str) -> String {
 pub fn write_project(dir: &Path, files: &[ProjectFile]) -> Result<(), String> {
     let src = dir.join("src");
     if src.exists() {
-        std::fs::remove_dir_all(&src).map_err(err("古いソースを消せません"))?;
+        std::fs::remove_dir_all(&src).map_err(err(tr("古いソースを消せません", "Cannot remove old sources")))?;
     }
     for f in files {
         if f.path.contains("..") || Path::new(&f.path).is_absolute() {
-            return Err(format!("不正なパス: {}", f.path));
+            return Err(t!("不正なパス: {}", "Invalid path: {}", f.path));
         }
         let target = dir.join(&f.path);
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent).map_err(err("フォルダを作れません"))?;
+            std::fs::create_dir_all(parent).map_err(err(tr("フォルダを作れません", "Cannot create folder")))?;
         }
-        std::fs::write(&target, &f.content).map_err(err("ファイルを書けません"))?;
+        std::fs::write(&target, &f.content).map_err(err(tr("ファイルを書けません", "Cannot write file")))?;
     }
     Ok(())
 }
@@ -86,24 +87,24 @@ pub async fn download(url: &str, target: &Path, log: Option<Log<'_>>) -> Result<
         .user_agent("VisualPaper")
         .connect_timeout(std::time::Duration::from_secs(15))
         .build()
-        .map_err(err("HTTP クライアントを作れません"))?;
-    let mut resp = client.get(url).send().await.map_err(err("ダウンロードに失敗しました"))?;
+        .map_err(err(tr("HTTP クライアントを作れません", "Cannot create HTTP client")))?;
+    let mut resp = client.get(url).send().await.map_err(err(tr("ダウンロードに失敗しました", "Download failed")))?;
     if !resp.status().is_success() {
-        return Err(format!("ダウンロードに失敗しました（HTTP {}）: {url}", resp.status()));
+        return Err(t!("ダウンロードに失敗しました（HTTP {}）: {url}", "Download failed (HTTP {}): {url}", resp.status()));
     }
     if let Some(log) = log {
-        log(format!("ダウンロード中: {url}"));
+        log(t!("ダウンロード中: {url}", "Downloading: {url}"));
     }
     let total = resp.content_length();
     let tmp = target.with_extension("part");
     if let Some(parent) = tmp.parent() {
-        tokio::fs::create_dir_all(parent).await.map_err(err("フォルダを作れません"))?;
+        tokio::fs::create_dir_all(parent).await.map_err(err(tr("フォルダを作れません", "Cannot create folder")))?;
     }
-    let mut file = tokio::fs::File::create(&tmp).await.map_err(err("ファイルを作れません"))?;
+    let mut file = tokio::fs::File::create(&tmp).await.map_err(err(tr("ファイルを作れません", "Cannot create file")))?;
     let mut done: u64 = 0;
     let mut last_report = 0;
-    while let Some(chunk) = resp.chunk().await.map_err(err("ダウンロードが途中で止まりました"))? {
-        file.write_all(&chunk).await.map_err(err("書き込みに失敗しました"))?;
+    while let Some(chunk) = resp.chunk().await.map_err(err(tr("ダウンロードが途中で止まりました", "Download was interrupted")))? {
+        file.write_all(&chunk).await.map_err(err(tr("書き込みに失敗しました", "Write failed")))?;
         done += chunk.len() as u64;
         // 大きいファイル（10 MB 以上）だけ進み具合を出す
         if let (Some(log), Some(total)) = (log, total.filter(|t| *t >= 10 * 1_048_576)) {
@@ -114,23 +115,23 @@ pub async fn download(url: &str, target: &Path, log: Option<Log<'_>>) -> Result<
             }
         }
     }
-    file.flush().await.map_err(err("書き込みに失敗しました"))?;
+    file.flush().await.map_err(err(tr("書き込みに失敗しました", "Write failed")))?;
     drop(file);
-    tokio::fs::rename(&tmp, target).await.map_err(err("ファイルを移動できません"))?;
+    tokio::fs::rename(&tmp, target).await.map_err(err(tr("ファイルを移動できません", "Cannot move file")))?;
     Ok(())
 }
 
 fn extract(archive: &Path, dest: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dest).map_err(err("フォルダを作れません"))?;
+    std::fs::create_dir_all(dest).map_err(err(tr("フォルダを作れません", "Cannot create folder")))?;
     let name = archive.to_string_lossy().to_lowercase();
     if name.ends_with(".zip") {
-        let file = std::fs::File::open(archive).map_err(err("アーカイブを開けません"))?;
-        let mut zip = zip::ZipArchive::new(file).map_err(err("zip を読めません"))?;
-        zip.extract(dest).map_err(err("zip を展開できません"))?;
+        let file = std::fs::File::open(archive).map_err(err(tr("アーカイブを開けません", "Cannot open archive")))?;
+        let mut zip = zip::ZipArchive::new(file).map_err(err(tr("zip を読めません", "Cannot read zip")))?;
+        zip.extract(dest).map_err(err(tr("zip を展開できません", "Cannot extract zip")))?;
     } else {
-        let file = std::fs::File::open(archive).map_err(err("アーカイブを開けません"))?;
+        let file = std::fs::File::open(archive).map_err(err(tr("アーカイブを開けません", "Cannot open archive")))?;
         let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
-        tar.unpack(dest).map_err(err("tar.gz を展開できません"))?;
+        tar.unpack(dest).map_err(err(tr("tar.gz を展開できません", "Cannot extract tar.gz")))?;
     }
     Ok(())
 }
@@ -203,35 +204,35 @@ pub async fn ensure_jdk(data_dir: &Path, min_version: u32, log: Log<'_>) -> Resu
         return Ok(home);
     }
     if let Some(home) = find_installed_jdk(min_version) {
-        log(format!("PC に入っている JDK を使います: {}", home.display()));
+        log(t!("PC に入っている JDK を使います: {}", "Using the JDK installed on this PC: {}", home.display()));
         return Ok(home);
     }
     let os = match std::env::consts::OS {
         "windows" => "windows",
         "macos" => "mac",
         "linux" => "linux",
-        other => return Err(format!("この OS には対応していません: {other}")),
+        other => return Err(t!("この OS には対応していません: {other}", "This OS is not supported: {other}")),
     };
     let arch = match std::env::consts::ARCH {
         "x86_64" => "x64",
         "aarch64" => "aarch64",
-        other => return Err(format!("この CPU には対応していません: {other}")),
+        other => return Err(t!("この CPU には対応していません: {other}", "This CPU is not supported: {other}")),
     };
-    log(format!("初回のみ: Java {JDK_FEATURE_VERSION}（Eclipse Temurin）を取得します。"));
+    log(t!("初回のみ: Java {JDK_FEATURE_VERSION}（Eclipse Temurin）を取得します。", "First time only: downloading Java {JDK_FEATURE_VERSION} (Eclipse Temurin)."));
     let ext = if os == "windows" { "zip" } else { "tar.gz" };
     let url = format!(
         "https://api.adoptium.net/v3/binary/latest/{JDK_FEATURE_VERSION}/ga/{os}/{arch}/jdk/hotspot/normal/eclipse"
     );
     let archive = data_dir.join("downloads").join(format!("temurin-{JDK_FEATURE_VERSION}.{ext}"));
     download(&url, &archive, Some(log)).await?;
-    log("展開中…".into());
+    log(tr("展開中…", "Extracting…").into());
     if base.exists() {
-        std::fs::remove_dir_all(&base).map_err(err("古い JDK を消せません"))?;
+        std::fs::remove_dir_all(&base).map_err(err(tr("古い JDK を消せません", "Cannot remove old JDK")))?;
     }
     let (a, b) = (archive.clone(), base.clone());
-    tokio::task::spawn_blocking(move || extract(&a, &b)).await.map_err(err("展開に失敗しました"))??;
+    tokio::task::spawn_blocking(move || extract(&a, &b)).await.map_err(err(tr("展開に失敗しました", "Extraction failed")))??;
     let _ = std::fs::remove_file(&archive);
-    find_home(&base).ok_or_else(|| "取得した JDK の中に java が見つかりません".into())
+    find_home(&base).ok_or_else(|| tr("取得した JDK の中に java が見つかりません", "java was not found in the downloaded JDK").into())
 }
 
 
@@ -245,7 +246,7 @@ async fn run_logged(mut cmd: tokio::process::Command, what: &str, log: Log<'_>) 
         // 黒いコンソール窓を出さない
         cmd.creation_flags(0x0800_0000);
     }
-    let mut child = cmd.spawn().map_err(err(&format!("{what} を起動できません")))?;
+    let mut child = cmd.spawn().map_err(err(&t!("{what} を起動できません", "Cannot start {what}")))?;
     let mut out = BufReader::new(child.stdout.take().unwrap());
     let mut errs = BufReader::new(child.stderr.take().unwrap());
     let (mut out_buf, mut err_buf) = (Vec::new(), Vec::new());
@@ -267,7 +268,7 @@ async fn run_logged(mut cmd: tokio::process::Command, what: &str, log: Log<'_>) 
             },
         }
     }
-    let status = child.wait().await.map_err(err(&format!("{what} の終了を待てません")))?;
+    let status = child.wait().await.map_err(err(&t!("{what} の終了を待てません", "Cannot wait for {what} to finish")))?;
     Ok(status.success())
 }
 
@@ -278,7 +279,7 @@ fn quote_arg(a: &str) -> String {
 
 fn write_argfile(path: &Path, args: &[String]) -> Result<(), String> {
     let body: Vec<String> = args.iter().map(|a| quote_arg(a)).collect();
-    std::fs::write(path, body.join("\n")).map_err(err("引数ファイルを書けません"))
+    std::fs::write(path, body.join("\n")).map_err(err(tr("引数ファイルを書けません", "Cannot write argument file")))
 }
 
 fn join_classpath(paths: &[PathBuf]) -> String {
@@ -304,15 +305,15 @@ fn walk(dir: &Path, ext: Option<&str>, out: &mut Vec<PathBuf>) {
 fn write_jar(jar: &Path, roots: &[PathBuf]) -> Result<(), String> {
     use zip::write::SimpleFileOptions;
     if let Some(parent) = jar.parent() {
-        std::fs::create_dir_all(parent).map_err(err("フォルダを作れません"))?;
+        std::fs::create_dir_all(parent).map_err(err(tr("フォルダを作れません", "Cannot create folder")))?;
     }
     let tmp = jar.with_extension("jar.part");
-    let file = std::fs::File::create(&tmp).map_err(err("jar を作れません"))?;
+    let file = std::fs::File::create(&tmp).map_err(err(tr("jar を作れません", "Cannot create jar")))?;
     let mut zip = zip::ZipWriter::new(file);
     let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    zip.add_directory("META-INF/", opts).map_err(err("jar に書けません"))?;
-    zip.start_file("META-INF/MANIFEST.MF", opts).map_err(err("jar に書けません"))?;
-    zip.write_all(b"Manifest-Version: 1.0\r\nCreated-By: VisualPaper\r\n\r\n").map_err(err("jar に書けません"))?;
+    zip.add_directory("META-INF/", opts).map_err(err(tr("jar に書けません", "Cannot write to jar")))?;
+    zip.start_file("META-INF/MANIFEST.MF", opts).map_err(err(tr("jar に書けません", "Cannot write to jar")))?;
+    zip.write_all(b"Manifest-Version: 1.0\r\nCreated-By: VisualPaper\r\n\r\n").map_err(err(tr("jar に書けません", "Cannot write to jar")))?;
     let mut seen = std::collections::HashSet::new();
     seen.insert("META-INF/MANIFEST.MF".to_string());
     for root in roots {
@@ -323,13 +324,13 @@ fn write_jar(jar: &Path, roots: &[PathBuf]) -> Result<(), String> {
             if !seen.insert(rel.clone()) {
                 continue;
             }
-            zip.start_file(rel, opts).map_err(err("jar に書けません"))?;
-            let data = std::fs::read(&f).map_err(err("ファイルを読めません"))?;
-            zip.write_all(&data).map_err(err("jar に書けません"))?;
+            zip.start_file(rel, opts).map_err(err(tr("jar に書けません", "Cannot write to jar")))?;
+            let data = std::fs::read(&f).map_err(err(tr("ファイルを読めません", "Cannot read file")))?;
+            zip.write_all(&data).map_err(err(tr("jar に書けません", "Cannot write to jar")))?;
         }
     }
-    zip.finish().map_err(err("jar を書き終えられません"))?;
-    std::fs::rename(&tmp, jar).map_err(err("jar を移動できません"))?;
+    zip.finish().map_err(err(tr("jar を書き終えられません", "Cannot finish writing jar")))?;
+    std::fs::rename(&tmp, jar).map_err(err(tr("jar を移動できません", "Cannot move jar")))?;
     Ok(())
 }
 
@@ -339,7 +340,7 @@ pub async fn build(data_dir: &Path, project_dir: &Path, spec: &BuildSpec, log: L
     let started = std::time::Instant::now();
     let java_home = ensure_jdk(data_dir, spec.java_version, log).await?;
 
-    log("依存ライブラリを確認しています…".into());
+    log(tr("依存ライブラリを確認しています…", "Checking dependencies…").into());
     let mut resolver = Resolver::new(data_dir, log);
     let roots = spec.dependencies.iter().map(|d| Coord::parse(d)).collect::<Result<Vec<_>, _>>()?;
     let mut classpath = resolver.resolve(&roots, false).await?;
@@ -347,14 +348,14 @@ pub async fn build(data_dir: &Path, project_dir: &Path, spec: &BuildSpec, log: L
     let work = project_dir.join("build").join("visualpaper");
     let classes = work.join("classes");
     if work.exists() {
-        std::fs::remove_dir_all(&work).map_err(err("前回のビルド結果を消せません"))?;
+        std::fs::remove_dir_all(&work).map_err(err(tr("前回のビルド結果を消せません", "Cannot remove previous build output")))?;
     }
-    std::fs::create_dir_all(&classes).map_err(err("フォルダを作れません"))?;
+    std::fs::create_dir_all(&classes).map_err(err(tr("フォルダを作れません", "Cannot create folder")))?;
     let argfile = work.join("args.txt");
     let main = project_dir.join("src").join("main");
 
     if kotlin {
-        let kv = spec.kotlin_version.clone().ok_or("Kotlin のバージョンが指定されていません")?;
+        let kv = spec.kotlin_version.clone().ok_or(tr("Kotlin のバージョンが指定されていません", "Kotlin version is not specified"))?;
         let compiler = resolver
             .resolve(&[Coord::parse(&format!("org.jetbrains.kotlin:kotlin-compiler-embeddable:{kv}"))?], true)
             .await?;
@@ -363,9 +364,9 @@ pub async fn build(data_dir: &Path, project_dir: &Path, spec: &BuildSpec, log: L
         walk(&main.join("kotlin"), Some("kt"), &mut sources);
         walk(&main.join("java"), Some("java"), &mut sources);
         if sources.is_empty() {
-            return Err("コンパイルするソースがありません".into());
+            return Err(tr("コンパイルするソースがありません", "There are no sources to compile").into());
         }
-        log(format!("Kotlin {kv} でコンパイル中…"));
+        log(t!("Kotlin {kv} でコンパイル中…", "Compiling with Kotlin {kv}…"));
         let mut args: Vec<String> = vec![
             "-no-stdlib".into(),
             "-no-reflect".into(),
@@ -396,16 +397,16 @@ pub async fn build(data_dir: &Path, project_dir: &Path, spec: &BuildSpec, log: L
             .arg(format!("@{}", argfile.display()))
             .env("JAVA_HOME", &java_home)
             .current_dir(project_dir);
-        if !run_logged(cmd, "Kotlin コンパイラ", log).await? {
-            return Err("コンパイルに失敗しました。上のログのエラーを確認してください。".into());
+        if !run_logged(cmd, tr("Kotlin コンパイラ", "Kotlin compiler"), log).await? {
+            return Err(tr("コンパイルに失敗しました。上のログのエラーを確認してください。", "Compilation failed. Check the errors in the log above.").into());
         }
     } else {
         let mut sources = vec![];
         walk(&main.join("java"), Some("java"), &mut sources);
         if sources.is_empty() {
-            return Err("コンパイルするソースがありません".into());
+            return Err(tr("コンパイルするソースがありません", "There are no sources to compile").into());
         }
-        log(format!("javac でコンパイル中…（Java {}）", spec.java_version));
+        log(t!("javac でコンパイル中…（Java {}）", "Compiling with javac… (Java {})", spec.java_version));
         let mut args: Vec<String> = vec![
             "--release".into(),
             spec.java_version.to_string(),
@@ -426,15 +427,15 @@ pub async fn build(data_dir: &Path, project_dir: &Path, spec: &BuildSpec, log: L
             .env("JAVA_HOME", &java_home)
             .current_dir(project_dir);
         if !run_logged(cmd, "javac", log).await? {
-            return Err("コンパイルに失敗しました。上のログのエラーを確認してください。".into());
+            return Err(tr("コンパイルに失敗しました。上のログのエラーを確認してください。", "Compilation failed. Check the errors in the log above.").into());
         }
     }
 
-    log("jar にまとめています…".into());
+    log(tr("jar にまとめています…", "Packing the jar…").into());
     let jar = project_dir
         .join("output")
         .join(format!("{}-{}.jar", safe_name(&spec.name), safe_version(&spec.version)));
     write_jar(&jar, &[classes, main.join("resources")])?;
-    log(format!("（{:.1} 秒）", started.elapsed().as_secs_f32()));
+    log(t!("（{:.1} 秒）", "({:.1} s)", started.elapsed().as_secs_f32()));
     Ok(jar)
 }

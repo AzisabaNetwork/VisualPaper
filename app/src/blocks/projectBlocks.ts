@@ -4,6 +4,10 @@ import * as Blockly from 'blockly/core';
 import { javaGen, javaString, JOrder } from '../generator/java';
 import { generator, kotlinString, Order } from '../generator/kotlin';
 import { outputCheck } from './types';
+import { M } from '../i18n/messages';
+
+const B = M.projectBlocks;
+const C = M.common;
 
 export const SETTINGS_COLOR = '#be185d';
 const LIST_COLOR = '#745ba5';
@@ -39,11 +43,11 @@ export function commandSection(block: Blockly.Block): 'DO' | 'SUGGEST' | null {
 
 const CONFIG_KINDS: [string, string, string, string, string][] = [
   // [表示, 値, Kotlin, 出力の型, Java]
-  ['テキスト', 'STRING', 'config.getString(%) ?: ""', 'java.lang.String', 'getConfig().getString(%, "")'],
-  ['整数', 'INT', 'config.getInt(%)', 'java.lang.Integer', 'getConfig().getInt(%)'],
-  ['小数', 'DOUBLE', 'config.getDouble(%)', 'java.lang.Double', 'getConfig().getDouble(%)'],
-  ['true / false', 'BOOLEAN', 'config.getBoolean(%)', 'java.lang.Boolean', 'getConfig().getBoolean(%)'],
-  ['テキストのリスト', 'STRING_LIST', 'config.getStringList(%)', 'java.util.List', 'getConfig().getStringList(%)'],
+  [C.text, 'STRING', 'config.getString(%) ?: ""', 'java.lang.String', 'getConfig().getString(%, "")'],
+  [C.integer, 'INT', 'config.getInt(%)', 'java.lang.Integer', 'getConfig().getInt(%)'],
+  [C.decimal, 'DOUBLE', 'config.getDouble(%)', 'java.lang.Double', 'getConfig().getDouble(%)'],
+  [C.bool, 'BOOLEAN', 'config.getBoolean(%)', 'java.lang.Boolean', 'getConfig().getBoolean(%)'],
+  [C.textList, 'STRING_LIST', 'config.getStringList(%)', 'java.util.List', 'getConfig().getStringList(%)'],
 ];
 
 const kindOf = (v: string) => CONFIG_KINDS.find(([, k]) => k === v) ?? CONFIG_KINDS[0];
@@ -52,9 +56,9 @@ function defineConfig() {
   Blockly.Blocks['vp_config_get'] = {
     init(this: Blockly.Block) {
       this.setColour(SETTINGS_COLOR);
-      this.appendValueInput('PATH').setCheck(['java.lang.String', 'String']).appendField('設定');
+      this.appendValueInput('PATH').setCheck(['java.lang.String', 'String']).appendField(B.configPre);
       this.appendDummyInput()
-        .appendField('の値（')
+        .appendField(B.configKindPre)
         .appendField(
           new Blockly.FieldDropdown(
             CONFIG_KINDS.map(([l, v]) => [l, v]),
@@ -66,10 +70,10 @@ function defineConfig() {
           ),
           'KIND',
         )
-        .appendField('）');
+        .appendField(B.configKindPost);
       this.setInputsInline(true);
       this.setOutput(true, outputCheck('java.lang.String'));
-      this.setTooltip('config.yml から値を読む。例：設定 "disabled-worlds" の値（テキストのリスト）。初期値は上の「config.yml」ボタンで書く。');
+      this.setTooltip(B.configGetTip);
     },
     // 出力の型は親につなぐ前に決まっている必要があるので、種類を extraState にも持つ
     saveExtraState(this: Blockly.Block) {
@@ -98,11 +102,11 @@ function defineConfig() {
   Blockly.Blocks['vp_config_set'] = {
     init(this: Blockly.Block) {
       stmt(this, SETTINGS_COLOR);
-      this.appendValueInput('PATH').setCheck(['java.lang.String', 'String']).appendField('設定');
-      this.appendValueInput('VALUE').appendField('を');
-      this.appendDummyInput().appendField('にする');
+      this.appendValueInput('PATH').setCheck(['java.lang.String', 'String']).appendField(B.configSetPre);
+      this.appendValueInput('VALUE').appendField(B.configSetMid);
+      this.appendDummyInput().appendField(B.configSetPost);
       this.setInputsInline(true);
-      this.setTooltip('config.yml の値を変える（メモリ上）。ファイルに残すには「設定ファイルを保存する」も使う。');
+      this.setTooltip(B.configSetTip);
     },
   };
   generator.forBlock['vp_config_set'] = (block) => {
@@ -119,8 +123,8 @@ function defineConfig() {
   Blockly.Blocks['vp_config_save'] = {
     init(this: Blockly.Block) {
       stmt(this, SETTINGS_COLOR);
-      this.appendDummyInput().appendField('設定ファイルを保存する');
-      this.setTooltip('変えた設定を config.yml に書き込む。');
+      this.appendDummyInput().appendField(B.configSave);
+      this.setTooltip(B.configSaveTip);
     },
   };
   generator.forBlock['vp_config_save'] = () => 'saveConfig()\n';
@@ -129,8 +133,8 @@ function defineConfig() {
   Blockly.Blocks['vp_config_reload'] = {
     init(this: Blockly.Block) {
       stmt(this, SETTINGS_COLOR);
-      this.appendDummyInput().appendField('設定ファイルを読み直す');
-      this.setTooltip('config.yml を手で書き換えたあと、サーバーを止めずに反映させたいときに使う。');
+      this.appendDummyInput().appendField(B.configReload);
+      this.setTooltip(B.configReloadTip);
     },
   };
   generator.forBlock['vp_config_reload'] = () => 'reloadConfig()\n';
@@ -149,20 +153,20 @@ function definePermission() {
   Blockly.Blocks['vp_permission'] = {
     init(this: Blockly.Block) {
       this.setColour(SETTINGS_COLOR);
-      this.appendDummyInput().appendField('権限').appendField(new Blockly.FieldTextInput('myplugin.use'), 'NAME').appendField('を登録');
-      this.appendDummyInput().appendField('説明').appendField(new Blockly.FieldTextInput('（権限の説明）'), 'DESC');
+      this.appendDummyInput().appendField(B.permPre).appendField(new Blockly.FieldTextInput('myplugin.use'), 'NAME').appendField(B.permPost);
+      this.appendDummyInput().appendField(M.structure.description).appendField(new Blockly.FieldTextInput(B.permDescDefault), 'DESC');
       this.appendDummyInput()
-        .appendField('最初から持っている人')
+        .appendField(B.permDefault)
         .appendField(
           new Blockly.FieldDropdown([
-            ['OP だけ', 'op'],
-            ['全員', 'true'],
-            ['誰も持たない', 'false'],
-            ['OP 以外の全員', 'not op'],
+            [B.permOp, 'op'],
+            [B.permAll, 'true'],
+            [B.permNone, 'false'],
+            [B.permNotOp, 'not op'],
           ]),
           'DEFAULT',
         );
-      this.setTooltip('plugin.yml に権限を登録する。LuckPerms などで付け外しでき、「権限を持っているか」で調べられる。どこに置いてもよい（つながなくてよい）。');
+      this.setTooltip(B.permTip);
     },
   };
   generator.forBlock['vp_permission'] = () => '';
@@ -196,7 +200,7 @@ function defineLists() {
   javaGen.forBlock['vp_list_get'] = (block) => {
     javaGen.helper(
       'listGet',
-      '/** リストの index 番目（1 から数える）。範囲外なら null。 */\n' +
+      M.gen.listGet + '\n' +
         'private static Object listGet(Object list, int index) {\n' +
         '    java.util.List<?> l = (java.util.List<?>) list;\n' +
         '    return index >= 1 && index <= l.size() ? l.get(index - 1) : null;\n' +
@@ -210,11 +214,11 @@ function defineLists() {
   Blockly.Blocks['vp_list_add'] = {
     init(this: Blockly.Block) {
       stmt(this, LIST_COLOR);
-      this.appendValueInput('LIST').setCheck(LIST_CHECK);
-      this.appendValueInput('ITEM').appendField('に');
-      this.appendDummyInput().appendField('を追加する');
+      this.appendValueInput('LIST').setCheck(LIST_CHECK).appendField(B.listPre);
+      this.appendValueInput('ITEM').appendField(B.addMid);
+      this.appendDummyInput().appendField(B.addPost);
       this.setInputsInline(true);
-      this.setTooltip('リストの最後に追加する。');
+      this.setTooltip(B.addTip);
     },
   };
   generator.forBlock['vp_list_add'] = (block) => `(${listCode(block)} as MutableList<Any?>).add(${itemCode(block)})\n`;
@@ -222,11 +226,11 @@ function defineLists() {
   Blockly.Blocks['vp_list_remove'] = {
     init(this: Blockly.Block) {
       stmt(this, LIST_COLOR);
-      this.appendValueInput('LIST').setCheck(LIST_CHECK);
-      this.appendValueInput('ITEM').appendField('から');
-      this.appendDummyInput().appendField('を取り除く');
+      this.appendValueInput('LIST').setCheck(LIST_CHECK).appendField(B.listPre);
+      this.appendValueInput('ITEM').appendField(B.removeMid);
+      this.appendDummyInput().appendField(B.removePost);
       this.setInputsInline(true);
-      this.setTooltip('リストから同じものを 1 つ取り除く。なければ何もしない。');
+      this.setTooltip(B.removeTip);
     },
   };
   generator.forBlock['vp_list_remove'] = (block) => `(${listCode(block)} as MutableList<Any?>).remove(${itemCode(block)})\n`;
@@ -234,12 +238,12 @@ function defineLists() {
   Blockly.Blocks['vp_list_contains'] = {
     init(this: Blockly.Block) {
       this.setColour(LIST_COLOR);
-      this.appendValueInput('LIST').setCheck(LIST_CHECK);
-      this.appendValueInput('ITEM').appendField('に');
-      this.appendDummyInput().appendField('が入っているか');
+      this.appendValueInput('LIST').setCheck(LIST_CHECK).appendField(B.listPre);
+      this.appendValueInput('ITEM').appendField(B.containsMid);
+      this.appendDummyInput().appendField(B.containsPost);
       this.setInputsInline(true);
       this.setOutput(true, outputCheck('java.lang.Boolean'));
-      this.setTooltip('リストに入っていれば true。');
+      this.setTooltip(B.containsTip);
     },
   };
   generator.forBlock['vp_list_contains'] = (block) => [`(${listCode(block)} as Collection<Any?>).contains(${itemCode(block)})`, Order.POSTFIX];
@@ -247,12 +251,12 @@ function defineLists() {
   Blockly.Blocks['vp_list_get'] = {
     init(this: Blockly.Block) {
       this.setColour(LIST_COLOR);
-      this.appendValueInput('LIST').setCheck(LIST_CHECK);
-      this.appendValueInput('INDEX').setCheck(['java.lang.Number', 'Number']).appendField('の');
-      this.appendDummyInput().appendField('番目');
+      this.appendValueInput('LIST').setCheck(LIST_CHECK).appendField(B.listPre);
+      this.appendValueInput('INDEX').setCheck(['java.lang.Number', 'Number']).appendField(B.getMid);
+      this.appendDummyInput().appendField(B.getPost);
       this.setInputsInline(true);
       this.setOutput(true, null);
-      this.setTooltip('リストの何番目か（1 から数える）。なければ null。');
+      this.setTooltip(B.getTip);
     },
   };
   generator.forBlock['vp_list_get'] = (block) => {
@@ -263,9 +267,9 @@ function defineLists() {
   Blockly.Blocks['vp_list_empty'] = {
     init(this: Blockly.Block) {
       this.setColour(LIST_COLOR);
-      this.appendDummyInput().appendField('空のリスト');
+      this.appendDummyInput().appendField(B.emptyList);
       this.setOutput(true, outputCheck('java.util.List'));
-      this.setTooltip('中身のないリスト。変数に入れてから「追加する」で増やす。');
+      this.setTooltip(B.emptyListTip);
     },
   };
   generator.forBlock['vp_list_empty'] = () => ['mutableListOf<Any?>()', Order.POSTFIX];
@@ -278,14 +282,14 @@ function defineCommandExtras() {
     init(this: Blockly.Block) {
       this.setColour(COMMAND_COLOR);
       this.setPreviousStatement(true);
-      this.appendValueInput('LIST').setCheck(LIST_CHECK).appendField('候補として');
-      this.appendDummyInput().appendField('を出す');
+      this.appendValueInput('LIST').setCheck(LIST_CHECK).appendField(B.suggestPre);
+      this.appendDummyInput().appendField(B.suggestPost);
       this.setInputsInline(true);
-      this.setTooltip('Tab を押したときの候補を出す。入力中の文字で始まるものだけに自動で絞り込む。「Tab で出す候補」の中で使う。');
+      this.setTooltip(B.suggestTip);
     },
     onchange(this: Blockly.Block) {
       if (this.isInFlyout) return;
-      this.setWarningText(commandSection(this) === 'SUGGEST' ? null : 'コマンドの「Tab で出す候補」の中で使ってください。');
+      this.setWarningText(commandSection(this) === 'SUGGEST' ? null : B.suggestOutside);
     },
   };
   generator.forBlock['vp_suggest'] = (block) => {
@@ -304,7 +308,7 @@ function defineCommandExtras() {
     const list = javaGen.valueToCode(block, 'LIST', JOrder.NONE) || 'null';
     javaGen.helper(
       'suggestions',
-      '/** 候補のうち、入力中の文字で始まるもの。 */\n' +
+      M.gen.suggestions + '\n' +
         'private static java.util.Collection<String> suggestions(Object values, String[] args) {\n' +
         '    String typing = args.length > 0 ? args[args.length - 1] : "";\n' +
         '    java.util.List<String> out = new java.util.ArrayList<>();\n' +
@@ -320,16 +324,16 @@ function defineCommandExtras() {
   for (const [type, label, code, tip, jCode] of [
     [
       'vp_online_names',
-      'オンラインのプレイヤー名の一覧',
+      B.onlineNames,
       'server.onlinePlayers.map { it.name }',
-      '今サーバーにいるプレイヤーの名前のリスト。',
+      B.onlineNamesTip,
       'getServer().getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName)',
     ],
     [
       'vp_world_names',
-      'ワールド名の一覧',
+      B.worldNames,
       'server.worlds.map { it.name }',
-      '読み込まれているワールドの名前のリスト（world、world_nether など）。',
+      B.worldNamesTip,
       'getServer().getWorlds().stream().map(org.bukkit.World::getName)',
     ],
   ] as const) {
@@ -349,10 +353,10 @@ function defineCommandExtras() {
     init(this: Blockly.Block) {
       this.setColour(LIST_COLOR);
       this.appendDummyInput()
-        .appendField('リスト')
+        .appendField(B.textList)
         .appendField(new Blockly.FieldTextInput('add, remove, list'), 'ITEMS');
       this.setOutput(true, outputCheck('java.util.List'));
-      this.setTooltip('カンマ区切りで書いた文字のリスト。サブコマンドの候補などに。');
+      this.setTooltip(B.textListTip);
     },
   };
   generator.forBlock['vp_text_list'] = (block) => {

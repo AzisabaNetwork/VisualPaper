@@ -1,6 +1,5 @@
 import * as Blockly from 'blockly/core';
 import 'blockly/blocks';
-import * as Ja from 'blockly/msg/ja';
 import { setApi } from './api/current';
 import { ApiRegistry, ApiVersion } from './api/registry';
 import { registerApiBlocks } from './blocks/apiBlocks';
@@ -18,15 +17,16 @@ import { registerBuiltinGenerators } from './generator/builtins';
 import { registerJavaBuiltinGenerators } from './generator/javaBuiltins';
 import { Lang, LANGS, setLang } from './generator/lang';
 import { buildSpec, DEFAULT_SETTINGS, generateMain, generateProjectFiles, PluginSettings, pluginYml, validateSettings } from './generator/project';
-import { buildPlugin, exportProject, fileName, isDesktop, openProjectFile, saveProjectFile } from './desktop';
+import { buildPlugin, exportProject, fileName, isDesktop, openProjectFile, saveProjectFile, syncLocale } from './desktop';
 import { simpleName } from './api/registry';
 import { jaEvent } from './i18n';
 import { openPicker } from './ui/picker';
 import { OutlineEntry, PagesPanel, PageView } from './ui/pagesPanel';
 import { TEMPLATES } from './templates';
 import { applyBlocklyMessages } from './i18n/blocklyMsg';
+import { M } from './i18n/messages';
+import { setUiLang, UI_LANGS, uiLang, UiLang } from './i18n/locale';
 
-Blockly.setLocale(Ja as unknown as Record<string, string>);
 applyBlocklyMessages();
 registerStructureBlocks();
 registerApiBlocks();
@@ -68,6 +68,51 @@ interface SavedProject {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $('status');
+
+/** index.html の文言を画面の言語にする。 */
+function localizeHtml() {
+  const A = M.app;
+  document.documentElement.lang = uiLang;
+  const text = (id: string, t: string, title?: string) => {
+    $(id).textContent = t;
+    if (title !== undefined) $(id).title = title;
+  };
+  text('btn-file', A.fileMenu, A.fileMenuTitle);
+  const menu: Record<string, string> = { new: A.newProject, open: A.open, save: M.common.save, saveAs: A.saveAs };
+  for (const b of $('file-menu').querySelectorAll<HTMLButtonElement>('button[data-act]')) {
+    const kbd = b.querySelector('kbd');
+    b.textContent = menu[b.dataset.act ?? ''] ?? b.textContent;
+    if (kbd) b.append(kbd);
+  }
+  $('btn-project').title = A.projectTitle;
+  text('btn-template', A.template);
+  $('btn-config').title = A.configTitle;
+  text('btn-export', A.export);
+  text('btn-build', A.build);
+  text('theme-text', A.view);
+  $('theme-label').title = A.viewTitle;
+  const themes: Record<string, string> = { system: A.themeSystem, light: A.themeLight, dark: A.themeDark };
+  for (const o of $<HTMLSelectElement>('set-theme').options) o.textContent = themes[o.value] ?? o.textContent;
+  $('lang-label').title = A.languageTitle;
+  const empty = $('empty-text');
+  empty.textContent = A.emptyHint[0];
+  for (const line of A.emptyHint.slice(1)) empty.append(document.createElement('br'), line);
+  text('btn-template-empty', A.startFromTemplate);
+  text('btn-copy', A.copy);
+  text('log-title', A.buildLog);
+  text('btn-log-close', A.close);
+
+  const langSelect = $<HTMLSelectElement>('set-lang');
+  langSelect.setAttribute('aria-label', A.language);
+  for (const [value, label] of Object.entries(UI_LANGS)) langSelect.append(new Option(label, value));
+  langSelect.value = uiLang;
+  langSelect.addEventListener('change', () => {
+    // 読み込み直す前に今の状態を保存しておく
+    if (workspace) save();
+    setUiLang(langSelect.value as UiLang);
+  });
+}
+localizeHtml();
 
 let workspace: Blockly.WorkspaceSvg;
 let versions: ApiVersion[] = [];
@@ -148,7 +193,7 @@ function isDirty(json = JSON.stringify(projectData())): boolean {
 
 function updateTitle(json?: string) {
   if (!workspace) return;
-  const name = fileState ? fileName(fileState.path) : '（ファイル未保存）';
+  const name = fileState ? fileName(fileState.path) : M.app.unsavedFile;
   document.title = `${isDirty(json) ? '● ' : ''}${name} - VisualPaper`;
 }
 
@@ -160,16 +205,16 @@ async function saveToFile(saveAs: boolean) {
     const path = await saveProjectFile(content, saveAs || !isDesktop() ? null : (fileState?.path ?? null), settings.name);
     if (!path) return;
     setFileState({ path, snapshot: json });
-    setStatus(`保存しました: ${fileName(path)}`);
+    setStatus(M.app.saved(fileName(path)));
   } catch (e) {
-    alert(`保存できませんでした。\n${e}`);
+    alert(M.app.saveFailed(e));
   }
 }
 
 /** 今の作業を捨ててよいか確かめる。 */
-function confirmDiscard(action: string): boolean {
+function confirmDiscard(message: string): boolean {
   if (!isDirty()) return true;
-  return confirm(`${action}と、ファイルに保存していない今の作業は失われます。続けますか？\n（先に「ファイル → 保存」で残せます）`);
+  return confirm(message);
 }
 
 /** 保存データを入れ替えて読み込み直す（起動時と同じ流れで復元する）。 */
@@ -183,12 +228,12 @@ function replaceProject(data: SavedProject | null, file: FileState | null) {
 }
 
 async function openFromFile() {
-  if (!confirmDiscard('別のプロジェクトを開く')) return;
+  if (!confirmDiscard(M.app.discardOpen)) return;
   let picked: { path: string; content: string } | null;
   try {
     picked = await openProjectFile();
   } catch (e) {
-    alert(`開けませんでした。\n${e}`);
+    alert(M.app.openFailed(e));
     return;
   }
   if (!picked) return;
@@ -196,15 +241,15 @@ async function openFromFile() {
   try {
     raw = JSON.parse(picked.content);
   } catch {
-    alert('VisualPaper のプロジェクトファイルとして読めませんでした（JSON ではありません）。');
+    alert(M.app.notJson);
     return;
   }
   if (raw.format !== FILE_FORMAT || !raw.settings || !Array.isArray(raw.pages)) {
-    alert('VisualPaper のプロジェクトファイルではありません。');
+    alert(M.app.notProject);
     return;
   }
   if ((raw.formatVersion ?? 1) > 1) {
-    alert('このファイルは新しいバージョンの VisualPaper で作られています。アプリを更新してから開いてください。');
+    alert(M.app.tooNew);
     return;
   }
   const data: SavedProject = {
@@ -215,14 +260,14 @@ async function openFromFile() {
     variables: raw.variables ?? [],
   };
   if (!versions.some((v) => v.label === data.paper)) {
-    alert(`このプロジェクトの Paper ${data.paper} はこのアプリでは使えないため、Paper ${versions[versions.length - 1].label} で開きます。`);
+    alert(M.app.paperUnavailable(data.paper, versions[versions.length - 1].label));
   }
   // 開いた直後は「変更なし」。起動時の復元と同じ形で比べるため、スナップショットは読み込み後に取り直す
   replaceProject(data, { path: isDesktop() ? picked.path : '', snapshot: '' });
 }
 
 function newProject() {
-  if (!confirmDiscard('新しいプロジェクトを作る')) return;
+  if (!confirmDiscard(M.app.discardNew)) return;
   replaceProject(null, null);
 }
 
@@ -266,7 +311,7 @@ function openPage(id: string, focusBlock?: string) {
       Blockly.serialization.workspaces.load({ blocks: page?.blocks ?? undefined, variables } as object, workspace);
     } catch (e) {
       console.error(e);
-      setStatus('このページのブロックの一部を読み込めませんでした');
+      setStatus(M.app.pageLoadFailed);
     }
     workspace.clearUndo();
     syncWorkspace();
@@ -306,21 +351,21 @@ function outlineOf(page: Page): OutlineEntry[] {
   const out: OutlineEntry[] = [];
   for (const b of page.blocks?.blocks ?? []) {
     const f = (b.fields ?? {}) as Record<string, string>;
-    const off = b.enabled === false || (b as { disabledReasons?: string[] }).disabledReasons?.length ? '（無効）' : '';
+    const off = b.enabled === false || (b as { disabledReasons?: string[] }).disabledReasons?.length ? M.app.outlineDisabled : '';
     if (!b.id) continue;
     if (b.type === 'vp_event') {
       const ev = f.EVENT;
-      out.push({ blockId: b.id, kind: 'event', label: (ev ? jaEvent(ev)?.name ?? simpleName(ev) : 'イベント未選択') + off });
+      out.push({ blockId: b.id, kind: 'event', label: (ev ? jaEvent(ev)?.name ?? simpleName(ev) : M.app.outlineNoEvent) + off });
     } else if (b.type === 'vp_command') {
       out.push({ blockId: b.id, kind: 'command', label: `/${f.NAME ?? ''}` + off });
     } else if (b.type === 'vp_on_enable') {
-      out.push({ blockId: b.id, kind: 'lifecycle', label: '有効になったとき' + off });
+      out.push({ blockId: b.id, kind: 'lifecycle', label: M.app.outlineEnable + off });
     } else if (b.type === 'vp_on_disable') {
-      out.push({ blockId: b.id, kind: 'lifecycle', label: '無効になるとき' + off });
+      out.push({ blockId: b.id, kind: 'lifecycle', label: M.app.outlineDisable + off });
     } else if (b.type === 'vp_function') {
-      out.push({ blockId: b.id, kind: 'function', label: `処理 ${f.NAME ?? ''}` + off });
+      out.push({ blockId: b.id, kind: 'function', label: M.app.outlineFunction(f.NAME ?? '') + off });
     } else if (b.type === 'vp_permission') {
-      out.push({ blockId: b.id, kind: 'other', label: `権限 ${f.NAME ?? ''}` + off });
+      out.push({ blockId: b.id, kind: 'other', label: M.app.outlinePermission(f.NAME ?? '') + off });
     }
   }
   return out;
@@ -329,9 +374,9 @@ function outlineOf(page: Page): OutlineEntry[] {
 /** テンプレートを選んで置く。今のページが空ならそこに、そうでなければ新しいページに置く。 */
 async function useTemplate() {
   const id = await openPicker({
-    title: 'テンプレートを選ぶ',
+    title: M.app.pickTemplate,
     noDeprecatedToggle: true,
-    items: TEMPLATES.map((t) => ({ id: t.id, title: t.title, subtitle: `使っているもの：${t.points}`, description: t.description })),
+    items: TEMPLATES.map((t) => ({ id: t.id, title: t.title, subtitle: M.app.templateUses(t.points), description: t.description })),
   });
   const t = TEMPLATES.find((x) => x.id === id);
   if (!t) return;
@@ -359,7 +404,7 @@ async function useTemplate() {
   // 大きさの違うブロックが重ならないよう、縦に並べ直す
   workspace.cleanUp();
   workspace.scroll(0, 0);
-  setStatus(`テンプレート「${t.title}」を置きました`);
+  setStatus(M.app.templatePlaced(t.title));
   refreshCode();
 }
 
@@ -384,7 +429,7 @@ function uniquePageName(base: string): string {
   return name;
 }
 
-function addPage(name = uniquePageName('ページ')): Page {
+function addPage(name = uniquePageName(M.app.pageBase)): Page {
   const page: Page = { id: newId(), name, blocks: null };
   pages.push(page);
   return page;
@@ -395,11 +440,11 @@ async function moveBlockToPage(block: Blockly.BlockSvg) {
   const others = pages.filter((p) => p.id !== activePage);
   const NEW = '__new__';
   const id = await openPicker({
-    title: '移動先のページを選ぶ',
+    title: M.app.pickPage,
     noDeprecatedToggle: true,
     items: [
-      ...others.map((p) => ({ id: p.id, title: p.name, subtitle: `${p.blocks?.blocks?.length ?? 0} 個のまとまり` })),
-      { id: NEW, title: '＋ 新しいページを作って移動', subtitle: '' },
+      ...others.map((p) => ({ id: p.id, title: p.name, subtitle: M.app.groups(p.blocks?.blocks?.length ?? 0) })),
+      { id: NEW, title: M.app.newPageAndMove, subtitle: '' },
     ],
   });
   if (!id || block.isDisposed()) return;
@@ -416,7 +461,7 @@ async function moveBlockToPage(block: Blockly.BlockSvg) {
   block.dispose(false);
   save();
   renderPanel();
-  setStatus(`「${target.name}」へ移動しました`);
+  setStatus(M.app.moved(target.name));
 }
 
 function registerContextMenu() {
@@ -426,7 +471,7 @@ function registerContextMenu() {
     id: 'vp_move_page',
     scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
     weight: 100,
-    displayText: '別のページへ移動…',
+    displayText: M.app.moveToPage,
     preconditionFn: (scope) => (scope.block && !scope.block.isShadow() && !scope.block.isInFlyout ? 'enabled' : 'hidden'),
     callback: (scope) => {
       if (scope.block) void moveBlockToPage(scope.block);
@@ -436,14 +481,15 @@ function registerContextMenu() {
 
 function setStatus(text: string) {
   statusEl.textContent = text;
+  statusEl.title = text;
 }
 
 async function useVersion(v: ApiVersion) {
-  setStatus(`Paper ${v.label} の API を読み込み中…`);
+  setStatus(M.app.loadingApi(v.label));
   const registry = await ApiRegistry.load(v);
   setApi(registry);
   current = v;
-  setStatus(`Paper ${v.label}（Java ${v.javaVersion}） / クラス ${Object.keys(registry.classes).length} 個`);
+  setStatus(M.app.apiLoaded(v.label, v.javaVersion, Object.keys(registry.classes).length));
 }
 
 function refreshCode() {
@@ -452,7 +498,7 @@ function refreshCode() {
   try {
     $('code').textContent = withAllPages((ws) => generateMain(ws, settings));
   } catch (e) {
-    $('code').textContent = `コードを作れませんでした:\n${e}`;
+    $('code').textContent = M.app.codeFailed(e);
   }
 }
 
@@ -490,7 +536,7 @@ async function openSettings(mode: 'new' | 'edit') {
   save();
   updateProjectChip();
   refreshCode();
-  setStatus('プロジェクト設定を保存しました');
+  setStatus(M.app.settingsSaved);
   return true;
 }
 
@@ -509,11 +555,12 @@ function changeLanguage(l: Lang) {
 function updateLangLabels() {
   const l = LANGS[settings.language];
   const hidden = $('code-panel').classList.contains('hidden');
-  $('btn-code').textContent = `${l.name} を${hidden ? '表示' : '隠す'}`;
-  $('code-title').textContent = `${l.mainFile}（プレビュー）`;
+  $('btn-code').textContent = hidden ? M.app.showCode(l.name) : M.app.hideCode(l.name);
+  $('code-title').textContent = M.app.preview(l.mainFile);
 }
 
 async function main() {
+  await syncLocale().catch((e) => console.error(e));
   versions = await ApiRegistry.listVersions();
   const saved = load();
   if (saved) settings = { ...DEFAULT_SETTINGS, ...saved.settings };
@@ -573,7 +620,7 @@ async function main() {
     pages = saved.pages;
     variables = saved.variables ?? [];
   } else {
-    pages = [{ id: newId(), name: 'メイン', blocks: saved?.workspace?.blocks ?? null }];
+    pages = [{ id: newId(), name: M.app.firstPage, blocks: saved?.workspace?.blocks ?? null }];
     variables = saved?.workspace?.variables ?? [];
   }
   const startPage = pageOf(saved?.activePage ?? '')?.id ?? pages[0].id;
@@ -602,12 +649,12 @@ async function main() {
       const p = pageOf(id);
       if (!p) return;
       if (pages.length === 1) {
-        alert('最後のページは削除できません。');
+        alert(M.app.cannotRemoveLastPage);
         return;
       }
       captureActive();
       const n = p.blocks?.blocks?.length ?? 0;
-      if (n && !confirm(`ページ「${p.name}」と中のブロック（${n} まとまり）を削除します。元に戻せません。よろしいですか？`)) return;
+      if (n && !confirm(M.app.confirmRemovePage(p.name, n))) return;
       pages = pages.filter((x) => x !== p);
       if (activePage === id) {
         activePage = '';
@@ -635,7 +682,7 @@ async function main() {
   fileState = loadFileState();
   if (fileState && !fileState.snapshot) {
     setFileState(fileState.path ? { path: fileState.path, snapshot: JSON.stringify(projectData()) } : null);
-    setStatus(fileState ? `開きました: ${fileName(fileState.path)}` : 'プロジェクトを開きました');
+    setStatus(fileState ? M.app.opened(fileName(fileState.path)) : M.app.openedProject);
   }
   updateTitle();
   setupFileMenu();
@@ -665,12 +712,10 @@ async function main() {
   $('btn-template').addEventListener('click', () => void useTemplate());
   $('btn-config').addEventListener('click', async () => {
     const v = await openTextDialog({
-      title: 'config.yml（設定ファイルの初期内容）',
+      title: M.app.configDialogTitle,
       value: settings.configYml,
-      help:
-        'サーバーに初めて入れたとき plugins/' + settings.name + '/config.yml として置かれます。' +
-        '「設定 … の値」ブロックで読み、「設定 … を … にする」と「設定ファイルを保存する」で書き換えられます。空にすると config.yml は作りません。',
-      placeholder: '# 例\ndisabled-worlds:\n  - world_nether\nmessage: "<red>ここでは使えません"',
+      help: M.app.configDialogHelp(settings.name),
+      placeholder: M.app.configDialogPlaceholder,
     });
     if (v === null) return;
     settings = { ...settings, configYml: v };
@@ -700,12 +745,12 @@ async function main() {
 
   const run = async (kind: 'export' | 'build') => {
     if (Object.keys(validateSettings(settings)).length) {
-      setStatus('プロジェクト設定に直すところがあります');
+      setStatus(M.app.fixSettings);
       if (!(await openSettings('edit'))) return;
       if (Object.keys(validateSettings(settings)).length) return;
     }
     if (!isDesktop()) {
-      alert('書き出しとビルドはデスクトップアプリ版で使えます（pnpm tauri dev）。');
+      alert(M.app.desktopOnly);
       return;
     }
     const files = withAllPages((ws) => generateProjectFiles(ws, settings, current));
@@ -715,10 +760,10 @@ async function main() {
     try {
       if (kind === 'export') {
         const dir = await exportProject(settings.name, files);
-        log(`書き出しました: ${dir}`);
+        log(M.app.exported(dir));
       } else {
         const jar = await buildPlugin(files, buildSpec(settings, current), log);
-        log(`\n✔ ビルド成功: ${jar}`);
+        log(`\n${M.app.buildSucceeded(jar)}`);
       }
     } catch (e) {
       log(`\n✘ ${e}`);
@@ -738,5 +783,5 @@ async function main() {
 
 main().catch((e) => {
   console.error(e);
-  setStatus(`起動できませんでした: ${e}`);
+  setStatus(M.app.startFailed(e));
 });
