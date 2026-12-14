@@ -839,3 +839,18 @@ pattern line {
   fill: #fff !important;
   font-weight: 700;
 }
+
+/* コメント（? の吹き出し・ワークスペースのコメント）。文字色が画面の色を引き継がないよう、背景と合わせて決める */
+.injectionDiv .blocklyTextarea {
+  color: #1f2937;
+}
+:root[data-theme='dark'] .injectionDiv {
+  --commentFillColour: #1e293b;
+  --commentBorderColour: #475569;
+}
+:root[data-theme='dark'] .injectionDiv .blocklyTextarea {
+  color: #e2e8f0;
+}
+:root[data-theme='dark'] .injectionDiv .blocklyComment .blocklyCommentPreview.blocklyText {
+  fill: #e2e8f0;
+}
