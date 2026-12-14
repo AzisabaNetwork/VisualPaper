@@ -11,7 +11,7 @@ import { registerProjectBlocks } from './blocks/projectBlocks';
 import { defsFromJson, defsFromWorkspace, registerFunctionBlocks, setFunctionProvider, syncFunctionCalls } from './blocks/functionBlocks';
 import { openTextDialog } from './ui/textDialog';
 import { openProjectDialog } from './ui/projectDialog';
-import { setupWheel } from './ui/wheel';
+import { blockPageZoom, setupWheel } from './ui/wheel';
 import { applyTheme, blocklyThemeFor, loadThemeChoice, ThemeChoice, watchSystemTheme } from './ui/theme';
 import { toolboxFor } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
@@ -537,6 +537,7 @@ async function main() {
     move: { scrollbars: true, drag: true, wheel: false },
   });
   setupWheel(workspace);
+  blockPageZoom();
 
   const themeSelect = $<HTMLSelectElement>('set-theme');
   themeSelect.value = themeChoice;
