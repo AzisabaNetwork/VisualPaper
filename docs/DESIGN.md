@@ -2,7 +2,7 @@
 
 ## 目標
 - 日本語ネイティブ：ブロック名・説明・イベントの説明（いつ発生するか、何が取れるか）がすべて日本語。
-- 出力は Kotlin か Java（プロジェクトごとに選ぶ）。Gradle（Kotlin DSL）プロジェクトを生成してビルドし、jar を出す。
+- 出力は Kotlin か Java（プロジェクトごとに選ぶ）。アプリ自身が（Gradle を使わずに）コンパイルして jar を出す。IDE 向けに Gradle（Kotlin DSL）プロジェクトとして書き出すこともできる。
 - Paper の API を何でも呼べる（任意のクラス・メソッド・コンストラクタ・定数）。
 - 対象 Paper バージョンをプロジェクトごとに切り替えられる（1.21.11 以上）。
 - 軽くてモダン：Tauri v2 + TypeScript + Blockly。
@@ -15,7 +15,7 @@ app/                 Tauri アプリ
     generator/       Kotlin / Java コードジェネレータ（共通部分は base.ts）
     api/             API メタデータの読み込み・型階層
     i18n/            日本語テキスト
-  src-tauri/         Rust 側（ファイル保存、JDK 自動取得、Gradle ビルド実行）
+  src-tauri/         Rust 側（ファイル保存、JDK 自動取得、Maven 依存解決、javac / Kotlin コンパイラでのビルド）
   public/api/        バージョン別 API メタデータ（<version>.json.gz）
 tools/api-extractor/ paper-api の jar と javadoc から API メタデータを作るツール
                      （JDK 25 の java.lang.classfile を使う単一ファイル Java。依存なし）
@@ -55,12 +55,29 @@ i18n/ja/             イベント・クラス・メソッドの日本語説明�
   `while (true)` のような定数条件は `Boolean.valueOf(...)` で包む（到達できない文のエラー対策）。
 
 ## ビルド
-- 初回ビルド時に Rust 側が Adoptium（Temurin）JDK 25 を自動ダウンロード（アプリのデータフォルダ）。
+- Gradle は使わず、アプリ（Rust 側、`builder.rs`）がビルドする。フロントエンドは生成ファイルと
+  `BuildSpec`（名前・バージョン・言語・Java バージョン・Kotlin バージョン・compileOnly の依存）を渡す。
+- JDK：ダウンロード済みのもの → PC の JDK（`JAVA_HOME` / PATH 上の javac。必要な Java バージョン以上のときだけ）
+  → どちらも無ければ Adoptium（Temurin）JDK 25 を自動ダウンロード（アプリのデータフォルダ）。
   JDK 25 で 21 向けのコンパイルもできるので 1 本で足りる。
-- Gradle は Wrapper（同梱の gradle-wrapper.jar）で起動、ディストリビューションは初回に自動取得。
+- 依存：`maven.rs` の小さな Maven リゾルバで paper-api の推移的な依存（compile スコープ）を集める。
+  親 pom・プロパティ・dependencyManagement（BOM の import）・除外・optional に対応、競合は「近いほうが勝つ」。
+  SNAPSHOT は maven-metadata.xml でタイムスタンプ付きの版を探す。
+  取得したものはデータフォルダの `maven/` に保存し、`~/.m2/repository` と Gradle のキャッシュにあればそれを使う。
+  ネットにつながらないときは取得済みのものだけで続ける。
+- Java：`javac --release <N> -encoding UTF-8`（引数は @argfile で渡す。Windows のコマンド長制限対策）。
+- Kotlin：`kotlin-compiler-embeddable`（と実行時の依存）を同じリゾルバで取得し、`K2JVMCompiler` を JDK で直接起動。
+  `-no-stdlib` にして、kotlin-stdlib はクラスパスに明示的に足す（jar には入れない）。
+- classes と resources を Rust の zip で jar にまとめ、`output/<名前>-<バージョン>.jar` に置く。
+
+## プロジェクトファイル
+- `.vpproj`（JSON）：`{ format: "visualpaper-project", formatVersion: 1, settings, paper, pages, activePage, variables }`。
+  自動保存（localStorage）と同じ形にフォーマット情報を足したもの。
+- 読み込みは localStorage を差し替えて再読み込みし、起動時の復元と同じ道を通る。
+- 保存・開くのダイアログは tauri-plugin-dialog、読み書きは Rust のコマンド（拡張子 .vpproj のファイルだけ扱う）。
 
 ## マイルストーン
 1. 土台：Tauri + Blockly、API 抽出ツール、型付きブロックと Kotlin 生成、生成コードのプレビュー。
-2. ビルド：JDK 自動取得、Gradle ビルド、jar 出力、プロジェクト保存/読込。
+2. ビルド：JDK 自動取得、アプリ単体でのビルド（Gradle 不要・取得済みのものを再利用）、jar 出力、プロジェクト保存/読込。
 3. 日本語：全イベントの日本語説明、よく使うクラス・メソッドの日本語名。
 4. 便利機能：サーバーへのデプロイ連携、エラー箇所ジャンプ、バージョン切替時の互換チェック。

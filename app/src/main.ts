@@ -16,8 +16,8 @@ import { toolboxFor } from './blocks/toolbox';
 import { registerBuiltinGenerators } from './generator/builtins';
 import { registerJavaBuiltinGenerators } from './generator/javaBuiltins';
 import { Lang, LANGS, setLang } from './generator/lang';
-import { DEFAULT_SETTINGS, generateMain, generateProjectFiles, PluginSettings, pluginYml, validateSettings } from './generator/project';
-import { buildPlugin, exportProject, isDesktop } from './desktop';
+import { buildSpec, DEFAULT_SETTINGS, generateMain, generateProjectFiles, PluginSettings, pluginYml, validateSettings } from './generator/project';
+import { buildPlugin, exportProject, fileName, isDesktop, openProjectFile, saveProjectFile } from './desktop';
 import { simpleName } from './api/registry';
 import { jaEvent } from './i18n';
 import { openPicker } from './ui/picker';
@@ -97,10 +97,161 @@ function captureActive() {
   variables = state.variables ?? [];
 }
 
-function save() {
+function projectData(): SavedProject {
   captureActive();
-  const data: SavedProject = { settings, paper: current.label, pages, activePage, variables };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  return { settings, paper: current.label, pages, activePage, variables };
+}
+
+function save() {
+  if (replacing) return;
+  const json = JSON.stringify(projectData());
+  localStorage.setItem(STORAGE_KEY, json);
+  updateTitle(json);
+}
+
+// ---------------- ファイルへの保存・読み込み ----------------
+
+/** 最後にファイルへ保存した（または開いた）ときの、ファイルの場所と中身。 */
+const FILE_KEY = 'visualpaper.file';
+const FILE_FORMAT = 'visualpaper-project';
+interface FileState {
+  path: string;
+  /** そのときの projectData() の JSON（変更があるかの判定用） */
+  snapshot: string;
+}
+let fileState: FileState | null = null;
+/** 別のプロジェクトに入れ替え中（再読み込みまで自動保存しない） */
+let replacing = false;
+
+function loadFileState(): FileState | null {
+  try {
+    return JSON.parse(localStorage.getItem(FILE_KEY) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+function setFileState(st: FileState | null) {
+  fileState = st;
+  if (st) localStorage.setItem(FILE_KEY, JSON.stringify(st));
+  else localStorage.removeItem(FILE_KEY);
+  updateTitle();
+}
+
+/** ファイルに保存していない変更があるか。 */
+function isDirty(json = JSON.stringify(projectData())): boolean {
+  if (fileState) return fileState.snapshot !== json;
+  // まだファイルに保存したことがない：ブロックが 1 つでもあれば「未保存」
+  return pages.some((p) => (p.blocks?.blocks?.length ?? 0) > 0) || workspace.getTopBlocks(false).length > 0;
+}
+
+function updateTitle(json?: string) {
+  if (!workspace) return;
+  const name = fileState ? fileName(fileState.path) : '（ファイル未保存）';
+  document.title = `${isDirty(json) ? '● ' : ''}${name} - VisualPaper`;
+}
+
+async function saveToFile(saveAs: boolean) {
+  const data = projectData();
+  const json = JSON.stringify(data);
+  const content = JSON.stringify({ format: FILE_FORMAT, formatVersion: 1, ...data }, null, 2) + '\n';
+  try {
+    const path = await saveProjectFile(content, saveAs || !isDesktop() ? null : (fileState?.path ?? null), settings.name);
+    if (!path) return;
+    setFileState({ path, snapshot: json });
+    setStatus(`保存しました: ${fileName(path)}`);
+  } catch (e) {
+    alert(`保存できませんでした。\n${e}`);
+  }
+}
+
+/** 今の作業を捨ててよいか確かめる。 */
+function confirmDiscard(action: string): boolean {
+  if (!isDirty()) return true;
+  return confirm(`${action}と、ファイルに保存していない今の作業は失われます。続けますか？\n（先に「ファイル → 保存」で残せます）`);
+}
+
+/** 保存データを入れ替えて読み込み直す（起動時と同じ流れで復元する）。 */
+function replaceProject(data: SavedProject | null, file: FileState | null) {
+  replacing = true;
+  if (data) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  else localStorage.removeItem(STORAGE_KEY);
+  if (file) localStorage.setItem(FILE_KEY, JSON.stringify(file));
+  else localStorage.removeItem(FILE_KEY);
+  location.reload();
+}
+
+async function openFromFile() {
+  if (!confirmDiscard('別のプロジェクトを開く')) return;
+  let picked: { path: string; content: string } | null;
+  try {
+    picked = await openProjectFile();
+  } catch (e) {
+    alert(`開けませんでした。\n${e}`);
+    return;
+  }
+  if (!picked) return;
+  let raw: Partial<SavedProject> & { format?: string; formatVersion?: number };
+  try {
+    raw = JSON.parse(picked.content);
+  } catch {
+    alert('VisualPaper のプロジェクトファイルとして読めませんでした（JSON ではありません）。');
+    return;
+  }
+  if (raw.format !== FILE_FORMAT || !raw.settings || !Array.isArray(raw.pages)) {
+    alert('VisualPaper のプロジェクトファイルではありません。');
+    return;
+  }
+  if ((raw.formatVersion ?? 1) > 1) {
+    alert('このファイルは新しいバージョンの VisualPaper で作られています。アプリを更新してから開いてください。');
+    return;
+  }
+  const data: SavedProject = {
+    settings: { ...DEFAULT_SETTINGS, ...raw.settings },
+    paper: raw.paper ?? current.label,
+    pages: raw.pages,
+    activePage: raw.activePage,
+    variables: raw.variables ?? [],
+  };
+  if (!versions.some((v) => v.label === data.paper)) {
+    alert(`このプロジェクトの Paper ${data.paper} はこのアプリでは使えないため、Paper ${versions[versions.length - 1].label} で開きます。`);
+  }
+  // 開いた直後は「変更なし」。起動時の復元と同じ形で比べるため、スナップショットは読み込み後に取り直す
+  replaceProject(data, { path: isDesktop() ? picked.path : '', snapshot: '' });
+}
+
+function newProject() {
+  if (!confirmDiscard('新しいプロジェクトを作る')) return;
+  replaceProject(null, null);
+}
+
+function setupFileMenu() {
+  const menu = $('file-menu');
+  const close = () => menu.classList.add('hidden');
+  $('btn-file').addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.toggle('hidden');
+  });
+  document.addEventListener('click', close);
+  menu.addEventListener('click', (e) => {
+    const act = (e.target as HTMLElement).closest('button')?.dataset.act;
+    close();
+    if (act === 'new') newProject();
+    if (act === 'open') void openFromFile();
+    if (act === 'save') void saveToFile(false);
+    if (act === 'saveAs') void saveToFile(true);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === 's') {
+      e.preventDefault();
+      void saveToFile(e.shiftKey);
+    } else if (k === 'o') {
+      e.preventDefault();
+      void openFromFile();
+    }
+  });
 }
 
 /** ページを開く（今のページは保存してから入れ替える）。 */
@@ -476,6 +627,14 @@ async function main() {
     },
   });
   openPage(startPage);
+  // ファイルから開いた直後なら、今の状態を「保存済み」とする（ブラウザ版はパスを持たない）
+  fileState = loadFileState();
+  if (fileState && !fileState.snapshot) {
+    setFileState(fileState.path ? { path: fileState.path, snapshot: JSON.stringify(projectData()) } : null);
+    setStatus(fileState ? `開きました: ${fileName(fileState.path)}` : 'プロジェクトを開きました');
+  }
+  updateTitle();
+  setupFileMenu();
   workspace.addChangeListener((e) => {
     if (!e.isUiEvent) syncWorkspace();
   });
@@ -554,7 +713,7 @@ async function main() {
         const dir = await exportProject(settings.name, files);
         log(`書き出しました: ${dir}`);
       } else {
-        const jar = await buildPlugin(settings.name, files, current.javaVersion, log);
+        const jar = await buildPlugin(files, buildSpec(settings, current), log);
         log(`\n✔ ビルド成功: ${jar}`);
       }
     } catch (e) {
